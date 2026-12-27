@@ -25,11 +25,11 @@ impl Sort {
     ];
     pub fn label(self) -> &'static str {
         match self {
-            Sort::Relevance => "Relevance",
-            Sort::Downloads => "Downloads",
-            Sort::Follows => "Follows",
-            Sort::Newest => "Newest",
-            Sort::Updated => "Updated",
+            Sort::Relevance => "相关度",
+            Sort::Downloads => "下载量",
+            Sort::Follows => "关注数",
+            Sort::Newest => "最新发布",
+            Sort::Updated => "最近更新",
         }
     }
     /// Modrinth's `index`.
@@ -64,8 +64,8 @@ impl Environment {
     pub const ALL: [Environment; 2] = [Environment::Client, Environment::Server];
     pub fn label(self) -> &'static str {
         match self {
-            Environment::Client => "Client",
-            Environment::Server => "Server",
+            Environment::Client => "客户端",
+            Environment::Server => "服务端",
         }
     }
 }
@@ -187,9 +187,9 @@ pub fn modrinth_details(project: &Value, members: &Value) -> Details {
     gallery.sort_by_key(|(order, i)| (!i.featured, *order));
     let mut links = Vec::new();
     for (key, label) in [
-        ("source_url", "Source"),
-        ("issues_url", "Issues"),
-        ("wiki_url", "Wiki"),
+        ("source_url", "源码"),
+        ("issues_url", "问题反馈"),
+        ("wiki_url", "维基"),
         ("discord_url", "Discord"),
     ] {
         if let Some(url) = project[key].as_str().and_then(https) {
@@ -202,7 +202,7 @@ pub fn modrinth_details(project: &Value, members: &Value) -> Details {
     for d in project["donation_urls"].as_array().into_iter().flatten() {
         if let Some(url) = d["url"].as_str().and_then(https) {
             links.push(Link {
-                label: format!("Donate ({})", text(&d["platform"])),
+                label: format!("赞助 ({})", text(&d["platform"])),
                 url,
             });
         }
@@ -321,7 +321,7 @@ mod tests {
         );
         assert_eq!(
             d.links.iter().map(|l| l.label.as_str()).collect::<Vec<_>>(),
-            ["Source", "Discord", "Donate (Ko-fi)"]
+            ["源码", "Discord", "赞助 (Ko-fi)"]
         );
         assert_eq!(d.authors, ["Macaw", "helper"]);
         assert_eq!(d.categories, ["decoration", "utility"]);

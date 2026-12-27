@@ -55,11 +55,11 @@ impl Kind {
 
     pub fn label(self) -> &'static str {
         match self {
-            Kind::Mod => "Mods",
-            Kind::ResourcePack => "Resource packs",
-            Kind::Modpack => "Modpacks",
-            Kind::Shader => "Shader packs",
-            Kind::DataPack => "Data packs",
+            Kind::Mod => "模组",
+            Kind::ResourcePack => "资源包",
+            Kind::Modpack => "整合包",
+            Kind::Shader => "光影包",
+            Kind::DataPack => "数据包",
         }
     }
 
@@ -116,9 +116,9 @@ impl Support {
 
     pub fn label(&self) -> &'static str {
         match self {
-            Support::Works => "Works",
-            Support::Partial(_) => "Partly",
-            Support::No(_) => "Doesn't run",
+            Support::Works => "完全支持",
+            Support::Partial(_) => "部分支持",
+            Support::No(_) => "无法运行",
         }
     }
 
@@ -276,10 +276,9 @@ pub trait Source: Send + Sync {
 }
 
 /// What the launcher says wherever CurseForge would be.
-pub const CURSEFORGE_SOON: &str = "CurseForge support is coming soon.";
+pub const CURSEFORGE_SOON: &str = "CurseForge 支持即将推出。";
 /// What another source answers for shader packs: Sunrise's own are on its registry only.
-pub const SHADERS_ON_SUNRISE: &str =
-    "Sunrise's shader packs are on Sunrise's registry: pick Sunrise.";
+pub const SHADERS_ON_SUNRISE: &str = "Sunrise 专属光影包仅位于 Sunrise 官方库，请选择 Sunrise。";
 
 /// The sources this launcher uses: Modrinth and Sunrise's registry. CurseForge support is coming
 /// soon: its API needs a paid key, so no search or install goes to it; `curseforge` is kept for
@@ -300,7 +299,7 @@ pub fn support(kind: Kind, game_versions: &[String], loaders: &[String]) -> Supp
         return match newest_release(game_versions)
             .filter(|_| !game_versions.iter().any(|v| v == GAME))
         {
-            Some(other) => Support::No(format!("Made for Sunrise on {other}.")),
+            Some(other) => Support::No(format!("适用于 Sunrise {other}。")),
             None => Support::Works,
         };
     }
@@ -310,37 +309,32 @@ pub fn support(kind: Kind, game_versions: &[String], loaders: &[String]) -> Supp
                 Support::Works
             } else if let Some(newest) = newest_release(game_versions) {
                 Support::Partial(format!(
-                    "Made for {newest}: it loads with vanilla's compatibility warning, and \
-                     what changed since may look wrong."
+                    "适用于 {newest}：加载时会显示原版兼容性警告，后续版本变动的部分可能显示异常。"
                 ))
             } else {
-                Support::Partial("Lists no Minecraft version.".into())
+                Support::Partial("未列出适用的 Minecraft 版本。".into())
             }
         }
-        Kind::Modpack => {
-            Support::Partial("Sunrise runs the mods it can port, from your own downloads.".into())
-        }
-        Kind::Shader => Support::No("Not one of Sunrise's own shader packs.".into()),
+        Kind::Modpack => Support::Partial("Sunrise 会从你下载的文件中运行可转换的模组。".into()),
+        Kind::Shader => Support::No("并非 Sunrise 专属光影包。".into()),
         Kind::DataPack => {
             let made_for = match newest_release(game_versions) {
                 _ if game_versions.iter().any(|v| v == GAME) => String::new(),
-                Some(newest) => format!("Made for {newest}: the game may refuse it. "),
-                None => "Lists no Minecraft version. ".into(),
+                Some(newest) => format!("适用于 {newest}：游戏可能会拒绝加载。"),
+                None => "未列出适用的 Minecraft 版本。".into(),
             };
             Support::Partial(format!("{made_for}{DATAPACK_SUPPORT}"))
         }
         Kind::Mod => {
             if !loaders.iter().any(|l| java::LOADERS.contains(&l.as_str())) {
-                Support::No("Not a Fabric, NeoForge or Forge mod.".into())
+                Support::No("不是 Fabric、NeoForge 或 Forge 模组。".into())
             } else if !game_versions.iter().any(|v| portable_version(v)) {
-                let newest = newest_release(game_versions).unwrap_or("an unknown version");
+                let newest = newest_release(game_versions).unwrap_or("未知版本");
                 Support::No(format!(
-                    "Made for {newest}: Sunrise ports mods made for 1.21 and later."
+                    "适用于 {newest}：Sunrise 仅支持转换 1.21 及以上版本的模组。"
                 ))
             } else {
-                Support::Partial(
-                    "Not checked yet: the launcher reads its jar to say what of it ports.".into(),
-                )
+                Support::Partial("尚未检查：启动器会读取其 JAR 文件以判断可转换的内容。".into())
             }
         }
     }
@@ -348,9 +342,8 @@ pub fn support(kind: Kind, game_versions: &[String], loaders: &[String]) -> Supp
 
 /// What a data pack does in Sunrise today, said before install; the install says it for the
 /// pack's own files (`crate::ha_launcher::datapacks::coverage`).
-pub const DATAPACK_SUPPORT: &str = "Sunrise runs a data pack's functions, function tags, \
-     predicates and item modifiers; not yet its recipes, loot tables, advancements, other tags \
-     or worldgen.";
+pub const DATAPACK_SUPPORT: &str = "Sunrise 当前支持数据包的函数、函数标签、谓词和物品修饰器；\
+     暂不支持配方、战利品表、进度、其他标签和世界生成。";
 
 /// A Minecraft version whose mods port-pack carries over: 1.21 and later (the data folders
 /// took their current names in 1.21).

@@ -1,6 +1,6 @@
 {
-  "sunrise_inventory.category.mouse_tweaks": "鼠标调整控制",
-  "sunrise_inventory.category.sorting": "排序按钮",
+  "sunrise_inventory.category.mouse_tweaks": "鼠标调整",
+  "sunrise_inventory.category.sorting": "排序",
   "sunrise_inventory.setting.mouse_tweaks": "鼠标调整控制",
   "sunrise_inventory.setting.mouse_tweaks.tooltip": "右键拖动每次放一个物品，左键拖动合并手持物品，Shift + 左键拖动移动所有槽位。",
   "sunrise_inventory.setting.mouse_tweaks_wheel": "滚轮移动物品",

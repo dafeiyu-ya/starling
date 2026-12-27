@@ -122,8 +122,8 @@ fn fetch_index() -> Result<(Index, String), String> {
     let at = location();
     let text = if at.starts_with("https://") {
         let response = download::agent(&at).get(&at).call().map_err(|e| match e {
-            ureq::Error::Status(code, _) => format!("The mod registry answered {code}."),
-            ureq::Error::Transport(t) => format!("The mod registry can't be reached: {t}"),
+            ureq::Error::Status(code, _) => format!("模组库返回了状态码 {code}。"),
+            ureq::Error::Transport(t) => format!("无法连接到模组库：{t}"),
         })?;
         let mut text = String::new();
         response
@@ -146,8 +146,8 @@ fn fetch_index() -> Result<(Index, String), String> {
 fn fetch_bytes(at: &str) -> Result<Vec<u8>, String> {
     use std::io::Read;
     let response = download::agent(at).get(at).call().map_err(|e| match e {
-        ureq::Error::Status(code, _) => format!("The mod registry answered {code}."),
-        ureq::Error::Transport(t) => format!("The mod registry can't be reached: {t}"),
+        ureq::Error::Status(code, _) => format!("模组库返回了状态码 {code}。"),
+        ureq::Error::Transport(t) => format!("无法连接到模组库：{t}"),
     })?;
     let mut bytes = Vec::new();
     response
@@ -281,31 +281,26 @@ pub fn trust_and_capabilities(id: &str) -> Vec<String> {
         return Vec::new();
     };
     let mut lines = vec![if official(p) {
-        "Made by Sunrise".to_owned()
+        "由 Sunrise 官方制作".to_owned()
     } else {
         format!(
-            "Made by {}. Not made or endorsed by the Sunrise project ({POLICY})",
+            "作者：{}。非 Sunrise 项目制作或背书（{POLICY}）",
             p.authors.join(", ")
         )
     }];
     // Starling: a project of Sunrise's v2 index, whose signature covers each file's checksum.
     let from_v2 = p.versions.first().is_some_and(|v| v.api == index::V2_API);
     lines.push(match &p.key {
-        _ if from_v2 => {
-            "Listed in the registry's signed index: the launcher checks its checksum against it"
-                .to_owned()
-        }
-        Some(_) => "Signed by its author: the launcher checks the signature".to_owned(),
-        None => "Unsigned: the launcher checks its checksum only".to_owned(),
+        _ if from_v2 => "收录于官方签名索引：启动器将核验其校验和".to_owned(),
+        Some(_) => "由作者签名：启动器将核验签名".to_owned(),
+        None => "未签名：启动器仅核验其校验和".to_owned(),
     });
     if p.kind == index::Kind::NativeMod {
-        lines.push(
-            "Native code: it is compiled into the game and runs with full access to your computer. Its source was reviewed before it was listed".into(),
-        );
+        lines.push("原生代码：将编译进游戏并以完整权限运行，上架前其源码已通过审核".into());
         if let Some(v) = p.versions.first().filter(|v| v.api != index::V2_API) {
             let pin = v.api.split('/').nth(1).unwrap_or_default();
             lines.push(format!(
-                "Built by the launcher on Sunrise {}",
+                "由启动器基于 Sunrise {} 构建",
                 &pin[..pin.len().min(7)]
             ));
         }
@@ -320,10 +315,10 @@ pub fn trust_and_capabilities(id: &str) -> Vec<String> {
             v.capabilities
                 .known()
                 .iter()
-                .map(|c| format!("May {}", c.describe())),
+                .map(|c| format!("权限：{}", c.describe())),
         );
         if v.capabilities.is_empty() {
-            lines.push("Asks for nothing beyond its own log".into());
+            lines.push("除自身日志外不请求额外权限".into());
         }
     }
     lines
@@ -383,7 +378,7 @@ fn version_of(
         required: v.requires.iter().map(|r| r.id.clone()).collect(),
         blocked: index
             .revoked(&p.id, &v.file.sha256)
-            .map(|r| format!("taken down: {}", r.reason))
+            .map(|r| format!("已下架：{}", r.reason))
             .or_else(|| needs_newer(v, level).then(|| NEEDS_NEWER.to_string())),
     }
 }
@@ -443,10 +438,10 @@ impl Source for Registry {
         let index = index()?;
         let p = index
             .project(id)
-            .ok_or_else(|| format!("{id} isn't in Sunrise's registry."))?;
+            .ok_or_else(|| format!("Sunrise 模组库中不存在 {id}。"))?;
         project_of(p).ok_or_else(|| {
             format!(
-                "{} is a {} in Sunrise's registry: this launcher can't install those yet.",
+                "{} 在 Sunrise 库中属于 {} 类型，当前启动器暂不支持安装。",
                 p.name,
                 p.kind.name()
             )
@@ -457,7 +452,7 @@ impl Source for Registry {
         let index = index()?;
         let p = index
             .project(&project.id)
-            .ok_or_else(|| format!("{} isn't in Sunrise's registry.", project.title))?;
+            .ok_or_else(|| format!("Sunrise 模组库中不存在 {}。", project.title))?;
         let level = crate::ha_launcher::backend::game_mod_api_level();
         Ok(p.versions
             .iter()
@@ -470,19 +465,17 @@ impl Source for Registry {
         let index = index()?;
         let p = index
             .project(&project.id)
-            .ok_or_else(|| format!("{} isn't in Sunrise's registry.", project.title))?;
+            .ok_or_else(|| format!("Sunrise 模组库中不存在 {}。", project.title))?;
         let newest = p.versions.first();
         let mut body = p.description.clone();
         if let Some(v) = newest.filter(|v| !v.capabilities.is_empty()) {
-            body.push_str("\n\n## What it may do\n\n");
+            body.push_str("\n\n## 所需权限\n\n");
             for c in v.capabilities.known() {
-                body.push_str(&format!("- May {}\n", c.describe()));
+                body.push_str(&format!("- {}\n", c.describe()));
             }
         }
         if let Some(v) = newest.filter(|v| !v.requires.is_empty()) {
-            body.push_str(
-                "\n\n## Its mods\n\nInstalled with it into its own profile, each checked:\n\n",
-            );
+            body.push_str("\n\n## 包含的模组\n\n将随其一同安装到独立实例，且均经过校验：\n\n");
             for r in &v.requires {
                 let found = index
                     .project(&r.id)
@@ -496,7 +489,7 @@ impl Source for Registry {
                     .collect();
                 let may = match may.is_empty() {
                     true => String::new(),
-                    false => format!(": may {}", may.join(", ")),
+                    false => format!("：权限包括 {}", may.join("、")),
                 };
                 body.push_str(&format!("- {} {}{may}\n", m.name, w.version));
             }
@@ -510,15 +503,15 @@ impl Source for Registry {
             body,
             links: [
                 Link {
-                    label: "Source".into(),
+                    label: "源码".into(),
                     url: p.source.clone(),
                 },
                 Link {
-                    label: "Page".into(),
+                    label: "项目主页".into(),
                     url: project.page.clone(),
                 },
                 Link {
-                    label: "Report".into(),
+                    label: "举报".into(),
                     url: format!("{REPORT}&title={}", p.id),
                 },
             ]
@@ -574,8 +567,8 @@ fn local_path(path: &str) -> &str {
 /// What the registry adds to an installed entry.
 fn trust_label(trust: Trust) -> &'static str {
     match trust {
-        Trust::Verified => "Verified",
-        Trust::Unsigned => "Unsigned",
+        Trust::Verified => "已验证",
+        Trust::Unsigned => "未签名",
     }
 }
 
@@ -585,8 +578,8 @@ fn relative(kind: Kind, id: &str, file_name: &str) -> Result<String, String> {
         Kind::Mod => Ok(format!("{}/{id}.smod", java::MODS_DIR)),
         Kind::ResourcePack => Ok(format!("resourcepacks/{file_name}")),
         Kind::Shader => Ok(format!("shaderpacks/{file_name}")),
-        Kind::Modpack => Err("Modpacks can't be installed from here.".into()),
-        Kind::DataPack => Err("Sunrise's registry has no data packs.".into()),
+        Kind::Modpack => Err("无法从此处安装整合包。".into()),
+        Kind::DataPack => Err("Sunrise 模组库不包含数据包。".into()),
     }
 }
 
@@ -614,7 +607,7 @@ fn install_from(
 ) -> Result<Vec<installed::Entry>, String> {
     let p = index
         .project(&project.id)
-        .ok_or_else(|| format!("{} isn't in Sunrise's registry.", project.title))?;
+        .ok_or_else(|| format!("Sunrise 模组库中不存在 {}。", project.title))?;
     // Starling: a native mod installs as the newest version the store built for this game, which
     // compiles against it; the newest of all may need a Sunrise this game isn't on yet.
     let built = match &p.kind {
@@ -652,13 +645,13 @@ pub fn newest<'a>(
         return Ok(v);
     }
     Err(match taken_down {
-        _ if too_new => format!("{} {NEEDS_NEWER}: update it first.", p.name),
-        Some(r) => format!("{} was taken down: {}", p.name, r.reason),
-        None => format!("{} has no version for {GAME} to install.", p.name),
+        _ if too_new => format!("{} {NEEDS_NEWER}，请先更新游戏。", p.name),
+        Some(r) => format!("{} 已被下架：{}", p.name, r.reason),
+        None => format!("{} 没有适用于 {GAME} 的可安装版本。", p.name),
     })
 }
 
-const NEEDS_NEWER: &str = "needs a newer Sunrise than the game you play";
+const NEEDS_NEWER: &str = "需要更新版本的 Sunrise 才能运行";
 
 /// Whether version `v` calls mod API functions a game serving `level` doesn't have.
 /// The registry now names an API line (`api`), which the game checks as it loads the mod.
@@ -677,9 +670,9 @@ fn install_version(
     home: &Path,
     progress: &dyn Fn(&str, f32),
 ) -> Result<installed::Entry, String> {
-    let project = project_of(p).ok_or_else(|| format!("{} can't be installed here.", p.name))?;
+    let project = project_of(p).ok_or_else(|| format!("无法在此处安装 {}。", p.name))?;
     if let Some(r) = index.revoked(&p.id, &v.file.sha256) {
-        return Err(format!("{} was taken down: {}", p.name, r.reason));
+        return Err(format!("{} 已被下架：{}", p.name, r.reason));
     }
     let native = p.kind == index::Kind::NativeMod;
     let relative = match native {
@@ -696,21 +689,18 @@ fn install_version(
     let taken_by = list.entries.iter().find(|e| !ours(e) && e.file == relative);
     let folder_mod = home.join(java::MODS_DIR).join(&p.id);
     if let Some(other) = taken_by {
-        return Err(format!(
-            "{relative} belongs to {}: remove it first.",
-            other.title
-        ));
+        return Err(format!("{relative} 属于 {}，请先移除它。", other.title));
     }
     let clash = target.exists() && old.as_ref().is_none_or(|o| o.file != relative);
     if project.kind == Kind::Mod && (clash || (!native && folder_mod.exists())) {
         return Err(format!(
-            "A mod with the id {} is already in {}: move it away first.",
-            p.id,
-            java::MODS_DIR
+            "{} 中已存在 ID 为 {} 的模组，请先移走它。",
+            java::MODS_DIR,
+            p.id
         ));
     }
     if clash {
-        return Err(format!("{relative} is already there: move it away first."));
+        return Err(format!("{relative} 已存在，请先移走它。"));
     }
     let line = format!("{} {}", p.name, v.version);
     let file = &version_of(index, p, v, None).files[0];
@@ -721,7 +711,10 @@ fn install_version(
         match native {
             true => index::native::Bundle::read(&path).and_then(|b| match b.manifest.id == p.id {
                 true => Ok(trust),
-                false => Err(format!("it is {}, not {}", b.manifest.id, p.id)),
+                false => Err(format!(
+                    "模组 ID 不匹配：实际为 {}，预期为 {}",
+                    b.manifest.id, p.id
+                )),
             }),
             false => Ok(trust),
         }
@@ -813,16 +806,10 @@ pub fn turn_off_revoked(index: &Index, home: &Path) -> Vec<String> {
         };
         if let (Kind::Mod, Some(id)) = (e.kind, mod_id(&e)) {
             if java::is_enabled(home, id) && java::set_enabled(home, id, false).is_ok() {
-                out.push(format!(
-                    "{} was taken down and is off: {}",
-                    e.title, r.reason
-                ));
+                out.push(format!("{} 已被下架并已自动禁用：{}", e.title, r.reason));
             }
         } else if matches!(e.kind, Kind::ResourcePack | Kind::Shader) {
-            out.push(format!(
-                "{} was taken down: {} Remove it.",
-                e.title, r.reason
-            ));
+            out.push(format!("{} 已被下架：{} 请将其移除。", e.title, r.reason));
         }
     }
     out

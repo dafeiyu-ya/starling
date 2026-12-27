@@ -58,9 +58,9 @@ public final class WorkService extends Service {
         }
     }
 
-    private static String line() {
+    private String line() {
         synchronized (REASONS) {
-            String last = "Starling is working";
+            String last = getString(R.string.work_service_default_status);
             for (String line : REASONS.values()) {
                 last = line;
             }
@@ -76,7 +76,8 @@ public final class WorkService extends Service {
                     (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (manager != null) {
                 manager.createNotificationChannel(new NotificationChannel(
-                        CHANNEL, "Starling at work", NotificationManager.IMPORTANCE_LOW));
+                        CHANNEL, getString(R.string.work_service_channel_name),
+                        NotificationManager.IMPORTANCE_LOW));
             }
             builder = new Notification.Builder(this, CHANNEL);
         } else {

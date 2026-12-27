@@ -44,24 +44,21 @@ pub fn install(
         || project.source != SourceId::Modrinth
         || source.id() != project.source
     {
-        return Err("Expected a Modrinth shader pack".into());
+        return Err("需要 Modrinth 光影包".into());
     }
     let versions = source.versions(project)?;
-    let v = version(&versions).ok_or("No downloadable shader ZIP is available")?;
+    let v = version(&versions).ok_or("没有可下载的光影包 ZIP 文件")?;
     if !v.required.is_empty() {
-        return Err(
-            "This shader requires additional projects which Sunrise cannot install automatically"
-                .into(),
-        );
+        return Err("此光影包依赖其他项目，Sunrise 暂无法自动安装".into());
     }
-    let file = v.file().ok_or("Shader file is missing")?;
+    let file = v.file().ok_or("光影包文件缺失")?;
     if file.size > crate::ha_launcher::client::content_files::MAX_INPUT {
-        return Err("Shader ZIP exceeds 256 MiB".into());
+        return Err("光影包 ZIP 大小超过 256 MiB".into());
     }
-    let name = browser::safe_name(&file.name).ok_or("Unsafe shader file name")?;
+    let name = browser::safe_name(&file.name).ok_or("不安全的光影包文件名")?;
     let folder = home.join("shaderpacks");
     if fs::symlink_metadata(&folder).is_ok_and(|m| m.file_type().is_symlink()) {
-        return Err("Shader folder cannot be a symbolic link".into());
+        return Err("光影包文件夹不能是符号链接".into());
     }
     fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     let relative = format!("shaderpacks/{name}");
@@ -72,13 +69,13 @@ pub fn install(
     let replacing = target.exists();
     if let Ok(meta) = fs::symlink_metadata(&target) {
         if !meta.is_file() || meta.file_type().is_symlink() {
-            return Err("Cannot replace a folder or symbolic link".into());
+            return Err("无法替换文件夹或符号链接".into());
         }
         // Starling: a file nobody's entry names that is this very version (an install the list
         // lost, or one from before the sync) is recorded rather than refused.
         let unclaimed = !list.entries.iter().any(|e| e.file == relative);
         if unclaimed && browser::file_matches(&target, file) {
-            let (algo, hash) = file.checksum().ok_or("The source supplies no checksum")?;
+            let (algo, hash) = file.checksum().ok_or("下载源未提供校验和")?;
             list.entries.retain(|e| !ours(e));
             list.entries.push(installed::Entry {
                 source: project.source,
@@ -92,7 +89,7 @@ pub fn install(
                 checksum: format!("{algo}:{hash}"),
                 page: project.page.clone(),
                 dependency: false,
-                verdict: Some("Experimental shader compatibility".into()),
+                verdict: Some("实验性光影兼容".into()),
                 skipped: vec![],
                 namespaces: vec![],
             });
@@ -102,7 +99,7 @@ pub fn install(
         if !list.entries.iter().any(|e| ours(e) && e.file == relative)
             || list.entries.iter().any(|e| !ours(e) && e.file == relative)
         {
-            return Err("This shader file already exists. Remove it in Installed or rename it in Files first".into());
+            return Err("此光影包文件已存在，请先在“已安装”中移除或在“文件”中重命名".into());
         }
     }
     let stamp = std::time::SystemTime::now()
@@ -122,9 +119,11 @@ pub fn install(
         )
         .map_err(|e| e.to_string())?;
         if native {
-            return Err("This ZIP is a native Sunrise shader pack. Use Import file to install it as .sshader".into());
+            return Err(
+                "此 ZIP 是原生 Sunrise 光影包，请使用“导入文件”以 .sshader 格式安装".into(),
+            );
         }
-        let (algo, hash) = file.checksum().ok_or("The source supplies no checksum")?;
+        let (algo, hash) = file.checksum().ok_or("下载源未提供校验和")?;
         if replacing {
             fs::rename(&path, &target).map_err(|e| e.to_string())?;
         } else {
@@ -159,7 +158,7 @@ pub fn install(
             checksum: format!("{algo}:{hash}"),
             page: project.page.clone(),
             dependency: false,
-            verdict: Some("Experimental shader compatibility".into()),
+            verdict: Some("实验性光影兼容".into()),
             skipped: vec![],
             namespaces: vec![],
         });

@@ -45,7 +45,7 @@ pub(super) fn agent(url: &str) -> ureq::Agent {
 /// Why a file can't be downloaded at all, before any byte is read.
 pub fn refuse(file: &FileRef) -> Option<String> {
     if !https_address(&file.url) {
-        return Some(format!("{} isn't a plain HTTPS address.", file.url));
+        return Some(format!("{} 不是有效的 HTTPS 地址。", file.url));
     }
     refuse_file(file)
 }
@@ -53,13 +53,13 @@ pub fn refuse(file: &FileRef) -> Option<String> {
 /// [`refuse`] without the host: the name, the checksum and the size.
 fn refuse_file(file: &FileRef) -> Option<String> {
     if safe_name(&file.name).is_none() {
-        return Some(format!("{:?} isn't a plain file name.", file.name));
+        return Some(format!("{:?} 不是有效的文件名。", file.name));
     }
     if file.checksum().is_none() {
-        return Some("Its source gives no checksum, so it can't be checked.".into());
+        return Some("下载源未提供校验和，无法验证文件完整性。".into());
     }
     if file.size > MAX {
-        return Some("It is larger than any pack should be.".into());
+        return Some("文件体积超出允许上限。".into());
     }
     None
 }
@@ -132,26 +132,25 @@ pub(super) fn save_from_anywhere(
         loop {
             let n = reader
                 .read(&mut buf)
-                .map_err(|e| format!("Download interrupted: {e}"))?;
+                .map_err(|e| format!("下载中断：{e}"))?;
             if n == 0 {
                 break;
             }
             done += n as u64;
             if done > MAX || (file.size > 0 && done > file.size) {
-                return Err("The download is larger than its source says.".to_string());
+                return Err("下载内容大小超过了源站声明的值。".to_string());
             }
             hasher.update(&buf[..n]);
             out.write_all(&buf[..n]).map_err(|e| e.to_string())?;
             progress(done as f32 / file.size.max(1) as f32);
         }
         if file.size > 0 && done != file.size {
-            return Err(format!("Got {done} bytes of {}.", file.size));
+            return Err(format!("仅下载了 {done} / {} 字节。", file.size));
         }
         let got = hasher.hex();
         if !got.eq_ignore_ascii_case(want) {
             return Err(format!(
-                "The {algo} checksum doesn't match: the file isn't the one its source lists. \
-                 Nothing was installed."
+                "{algo} 校验和不匹配：文件与下载源声明不一致，未执行任何安装。"
             ));
         }
         out.sync_all().map_err(|e| e.to_string())?;
@@ -173,8 +172,8 @@ pub fn fetch(file: &FileRef, folder: &Path, progress: &dyn Fn(f32)) -> Result<Pa
         .get(&file.url)
         .call()
         .map_err(|e| match e {
-            ureq::Error::Status(code, _) => format!("{} answered {code}.", file.url),
-            ureq::Error::Transport(t) => format!("No connection: {t}"),
+            ureq::Error::Status(code, _) => format!("{} 返回了状态码 {code}。", file.url),
+            ureq::Error::Transport(t) => format!("网络连接失败：{t}"),
         })?;
     save(file, response.into_reader(), folder, progress)
 }

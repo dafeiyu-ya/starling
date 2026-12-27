@@ -98,7 +98,7 @@ fn save_file(file: &Path, report: bool) -> std::result::Result<(), String> {
     });
     let Some(request) = request else {
         PERMISSION_PENDING.store(false, Ordering::Relaxed);
-        return Err("Android could not open file export".into());
+        return Err("Android 无法打开文件导出功能".into());
     };
     std::thread::Builder::new()
         .name("Screenshot gallery".into())
@@ -167,10 +167,7 @@ fn write(request: Request) -> Result<String> {
         while !permission(&mut env, request.activity.as_obj())? {
             if std::time::Instant::now() >= deadline {
                 PERMISSION_PENDING.store(false, Ordering::Relaxed);
-                return Err(
-                    "Allow storage access to export this file; the original remains in Sunrise"
-                        .into(),
-                );
+                return Err("请授予存储访问权限以导出此文件，原文件仍保留在 Sunrise 中".into());
             }
             std::thread::sleep(std::time::Duration::from_millis(250));
         }
@@ -181,7 +178,7 @@ fn write(request: Request) -> Result<String> {
         .file
         .file_name()
         .and_then(|n| n.to_str())
-        .ok_or("Invalid screenshot name")?;
+        .ok_or("无效的截图名称")?;
     let mut row = JObject::null();
     let mut reserved_legacy: Option<PathBuf> = None;
     let result = (|| -> Result<String> {
@@ -274,7 +271,7 @@ fn write(request: Request) -> Result<String> {
             )?
             .l()?;
         if row.is_null() {
-            return Err("MediaStore did not create an image".into());
+            return Err("MediaStore 未能创建图片记录".into());
         }
         let mode = JObject::from(env.new_string("w")?);
         let fd = env
@@ -287,7 +284,7 @@ fn write(request: Request) -> Result<String> {
             .l()?;
         let raw = env.call_method(&fd, "detachFd", "()I", &[])?.i()?;
         if raw < 0 {
-            return Err("MediaStore did not provide a writable file".into());
+            return Err("MediaStore 未提供可写文件".into());
         }
         // detachFd transfers ownership to this File, including on copy failure.
         let mut output = unsafe { std::fs::File::from_raw_fd(raw) };
@@ -300,11 +297,11 @@ fn write(request: Request) -> Result<String> {
             env.call_method(request.resolver.as_obj(),"update","(Landroid/net/Uri;Landroid/content/ContentValues;Ljava/lang/String;[Ljava/lang/String;)I",&[JValue::Object(&row),JValue::Object(&published),JValue::Object(&JObject::null()),JValue::Object(&JObject::null())])?;
         }
         Ok(format!(
-            "{} saved to {}/SunriseAndroid/{name}",
+            "{}已保存到 {}/SunriseAndroid/{name}",
             if request.report {
-                "Performance report"
+                "性能报告"
             } else {
-                "Screenshot"
+                "截图"
             },
             if request.report {
                 "Download"

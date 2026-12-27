@@ -43,9 +43,9 @@ fn official_snapshot(value: &Value) -> Snapshot {
                     title: v["alias"]
                         .as_str()
                         .unwrap_or(if key == "skins" {
-                            "Current Microsoft skin"
+                            "当前 Microsoft 皮肤"
                         } else {
-                            "Official cape"
+                            "官方披风"
                         })
                         .into(),
                     url: v["url"].as_str()?.into(),
@@ -69,22 +69,16 @@ fn response(result: Result<ureq::Response, ureq::Error>) -> Result<Value, String
             r.into_reader()
                 .take(1024 * 1024)
                 .read_to_end(&mut bytes)
-                .map_err(|_| "Could not read the cloud profile.")?;
+                .map_err(|_| "无法读取云端账号配置。")?;
             if bytes.is_empty() {
                 Ok(Value::Null)
             } else {
-                serde_json::from_slice(&bytes).map_err(|_| "Invalid cloud profile response.".into())
+                serde_json::from_slice(&bytes).map_err(|_| "云端账号配置响应无效。".into())
             }
         }
-        Err(ureq::Error::Status(401 | 403, _)) => {
-            Err("Sign in again before changing your cloud appearance.".into())
-        }
-        Err(ureq::Error::Status(429, _)) => {
-            Err("The profile service is busy. Try again later.".into())
-        }
-        Err(_) => Err(
-            "Could not contact the profile service. Your local gallery is still available.".into(),
-        ),
+        Err(ureq::Error::Status(401 | 403, _)) => Err("更改云端外观前请重新登录。".into()),
+        Err(ureq::Error::Status(429, _)) => Err("账号配置服务繁忙，请稍后再试。".into()),
+        Err(_) => Err("无法连接到账号配置服务，你仍可使用本地皮肤库。".into()),
     }
 }
 fn microsoft_snapshot(profile: &str, secrets: &Secrets) -> Result<Snapshot, String> {
@@ -104,7 +98,7 @@ pub fn fetch_account_capes(
     root: &Path,
 ) -> Result<(Vec<Texture>, Option<PathBuf>), String> {
     if secrets.provider() != Provider::Microsoft {
-        return Err("Sign in to Microsoft to manage account capes.".into());
+        return Err("请登录 Microsoft 账号以管理账号披风。".into());
     }
     let mut capes = microsoft_snapshot(PROFILE, secrets)?.capes;
     capes.retain_mut(|cape| match texture_url(&cape.url) {
@@ -124,7 +118,7 @@ pub fn fetch_account_capes(
 
 pub fn fetch(account: &Account, secrets: &Secrets, root: &Path) -> Result<Cache, String> {
     if account.provider != secrets.provider() {
-        return Err("Account and session providers do not match.".into());
+        return Err("账号与会话提供商不匹配。".into());
     }
     let snapshot = match account.provider {
         Provider::Microsoft => microsoft_snapshot(PROFILE, secrets)?,
@@ -142,7 +136,10 @@ pub fn fetch(account: &Account, secrets: &Secrets, root: &Path) -> Result<Cache,
             let texture = |key: &str| {
                 value[key]["url"].as_str().map(|url| Texture {
                     id: format!("ely-{key}"),
-                    title: format!("Current Ely.by {}", key.to_lowercase()),
+                    title: format!(
+                        "当前 Ely.by {}",
+                        if key == "SKIN" { "皮肤" } else { "披风" }
+                    ),
                     url: url.into(),
                     active: true,
                     slim: value[key]["metadata"]["model"] == "slim",
@@ -177,7 +174,7 @@ pub fn fetch(account: &Account, secrets: &Secrets, root: &Path) -> Result<Cache,
 
 /// Only known provider image hosts; credentials are never attached to downloads.
 fn texture_url(text: &str) -> Result<String, String> {
-    let mut url = url::Url::parse(text).map_err(|_| "Invalid cloud texture URL.")?;
+    let mut url = url::Url::parse(text).map_err(|_| "无效的云端贴图 URL。")?;
     let allowed = matches!(
         url.host_str(),
         Some("textures.minecraft.net" | "ely.by" | "skinsystem.ely.by")
@@ -188,23 +185,22 @@ fn texture_url(text: &str) -> Result<String, String> {
         || url.port().is_some()
         || !matches!(url.scheme(), "http" | "https")
     {
-        return Err("The provider returned an unsupported texture host.".into());
+        return Err("提供商返回了不受支持的贴图主机地址。".into());
     }
-    url.set_scheme("https")
-        .map_err(|_| "Invalid texture URL.")?;
+    url.set_scheme("https").map_err(|_| "无效的贴图 URL。")?;
     Ok(url.into())
 }
 pub fn download(root: &Path, url: &str, cape: bool) -> Result<PathBuf, String> {
     let url = texture_url(url)?;
     let response = crate::ha_launcher::account::request_to("GET", &url)
         .call()
-        .map_err(|_| "Could not download the cloud texture.")?;
+        .map_err(|_| "无法下载云端贴图。")?;
     let mut bytes = Vec::new();
     response
         .into_reader()
         .take(MAX_IMPORT_BYTES as u64 + 1)
         .read_to_end(&mut bytes)
-        .map_err(|_| "Could not read the cloud texture.")?;
+        .map_err(|_| "无法读取云端贴图。")?;
     let image = if cape {
         read_cape(&bytes)?
     } else {
@@ -213,11 +209,11 @@ pub fn download(root: &Path, url: &str, cape: bool) -> Result<PathBuf, String> {
     let mut png = std::io::Cursor::new(vec![]);
     image
         .write_to(&mut png, image::ImageFormat::Png)
-        .map_err(|_| "Could not cache the cloud texture.")?;
+        .map_err(|_| "无法缓存云端贴图。")?;
     let dir = root.join("cloud");
-    std::fs::create_dir_all(&dir).map_err(|_| "Could not create the cloud cache.")?;
+    std::fs::create_dir_all(&dir).map_err(|_| "无法创建云端缓存目录。")?;
     let path = dir.join(format!("{:x}.png", Sha256::digest(png.get_ref())));
-    std::fs::write(&path, png.get_ref()).map_err(|_| "Could not cache the cloud texture.")?;
+    std::fs::write(&path, png.get_ref()).map_err(|_| "无法缓存云端贴图。")?;
     Ok(path)
 }
 pub fn upload_skin(
@@ -236,16 +232,16 @@ fn upload_skin_at(
     model: Model,
 ) -> Result<(), String> {
     if account.provider != secrets.provider() {
-        return Err("Account and session providers do not match.".into());
+        return Err("账号与会话提供商不匹配。".into());
     }
     if account.provider != Provider::Microsoft {
-        return Err("Ely.by cloud skins are managed on ely.by; its public API does not expose skin uploads.".into());
+        return Err("Ely.by 云端皮肤请在 ely.by 网站管理，其公开 API 不支持上传皮肤。".into());
     }
     let image = read_skin(bytes)?;
     let mut png = std::io::Cursor::new(vec![]);
     image
         .write_to(&mut png, image::ImageFormat::Png)
-        .map_err(|_| "Could not encode skin.")?;
+        .map_err(|_| "无法编码皮肤图片。")?;
     let boundary = "sunrise-skin-upload-v1";
     let mut body=format!("--{boundary}\r\nContent-Disposition: form-data; name=\"variant\"\r\n\r\n{}\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"skin.png\"\r\nContent-Type: image/png\r\n\r\n",model.name()).into_bytes();
     body.extend_from_slice(png.get_ref());
@@ -274,19 +270,16 @@ fn activate_cape_at(
     id: Option<&str>,
 ) -> Result<(), String> {
     if account.provider != secrets.provider() {
-        return Err("Account and session providers do not match.".into());
+        return Err("账号与会话提供商不匹配。".into());
     }
     if account.provider != Provider::Microsoft {
-        return Err(
-            "Ely.by does not offer user-selectable cloud capes. Choose a local cape instead."
-                .into(),
-        );
+        return Err("Ely.by 不提供可选云端披风，请改用本地披风。".into());
     }
     if let Some(id) = id {
         // Confirm ownership and skip writing a cape that is already active.
         let capes = microsoft_snapshot(profile, secrets)?.capes;
         let Some(cape) = capes.iter().find(|cape| cape.id == id) else {
-            return Err("This cape does not belong to the signed-in account.".into());
+            return Err("该披风不属于当前登录的账号。".into());
         };
         if cape.active {
             return Ok(());
@@ -393,7 +386,7 @@ mod tests {
         assert!(
             activate_cape_at(&profile, &account, &secrets, Some("unowned"))
                 .unwrap_err()
-                .contains("does not belong")
+                .contains("不属于")
         );
         // The server only offers a profile GET for the already equipped cape.
         activate_cape_at(&profile, &account, &secrets, Some("owned")).unwrap();

@@ -313,7 +313,7 @@ public final class DiagnosticsActivity extends Activity {
         }
         if (!part.renameTo(file)) {
             part.delete();
-            throw new IOException("could not write " + file.getName());
+            throw new IOException(getString(R.string.diagnostics_write_failed, file.getName()));
         }
     }
     private void report(final boolean export) {

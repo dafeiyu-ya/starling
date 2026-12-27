@@ -94,12 +94,12 @@ impl Login {
     pub fn status(&self, offline_name: &str) -> String {
         match (&self.profile, self.signed_in) {
             (Some(name), true) => {
-                format!("Already signed in as {name} · {}", self.provider_name())
+                format!("已登录：{name} · {}", self.provider_name())
             }
-            (Some(name), false) => format!("Sign-in required for {name}"),
-            _ if self.pending() => "Signing in...".into(),
-            _ if !offline_name.trim().is_empty() => format!("Offline: {offline_name}"),
-            _ => "Offline / Sign in".into(),
+            (Some(name), false) => format!("{name} 需要重新登录"),
+            _ if self.pending() => "正在登录...".into(),
+            _ if !offline_name.trim().is_empty() => format!("离线：{offline_name}"),
+            _ => "离线 / 登录".into(),
         }
     }
 
@@ -141,9 +141,7 @@ impl Login {
                     }
                 }))
         {
-            self.message =
-                "Register our Microsoft public client application first, then enter its client ID."
-                    .into();
+            self.message = "请先注册 Microsoft 公共客户端应用，然后输入其客户端 ID。".into();
             return;
         }
         self.message.clear();
@@ -158,7 +156,7 @@ impl Login {
             self.state = Some(task.state());
             if let Some(SignInState::Done(result)) = &self.state {
                 self.message = match result {
-                    Ok(a) => format!("Signed in as {}", a.name),
+                    Ok(a) => format!("已登录为 {}", a.name),
                     Err(e) => e.clone(),
                 };
                 self.task = None;
@@ -225,7 +223,7 @@ impl Login {
                 .remove_when_idle(account::store(), &a.key())
                 .and_then(|_| accounts.save())
             {
-                Ok(()) => "Signed out. Offline play is available.".into(),
+                Ok(()) => "已退出登录，仍可使用离线模式游玩。".into(),
                 Err(e) => e,
             };
         }
@@ -234,9 +232,9 @@ impl Login {
     pub fn copy_code(&mut self) {
         if let Some(SignInState::Code(code)) = &self.state {
             self.message = if crate::ha_launcher::platform::copy_login_code(&code.user_code) {
-                "Code copied. Paste it on the Microsoft page.".into()
+                "已复制代码，请粘贴到 Microsoft 验证页面。".into()
             } else {
-                "Could not copy the code. Try again.".into()
+                "无法复制代码，请重试。".into()
             };
         }
     }
@@ -293,7 +291,7 @@ impl Login {
         let fitted = ui.fit_text(Face::SemiBold, 14.0, name, (w - avatar - 56.0).max(60.0));
         ui.text(Face::SemiBold, 14.0, tx, y + 7.0, login_text(), &fitted);
         let detail = if current {
-            format!("{detail} · Current")
+            format!("{detail} · 当前")
         } else {
             detail.to_owned()
         };
@@ -364,39 +362,36 @@ impl Login {
         ui.border(x, y, w, h, 26.0, login_border());
 
         let (title, subtitle): (&str, String) = if self.providers {
-            ("Accounts", "Choose how you want to play".into())
+            ("账号", "选择登录或游玩方式".into())
         } else if self.choosing {
             let line = if let Some(name) = &self.profile {
                 if self.signed_in {
-                    format!("Signed in as {name} with {}", self.provider_name())
+                    format!("已通过 {} 登录为 {name}", self.provider_name())
                 } else {
-                    format!("Sign in required for {name}")
+                    format!("{name} 需要重新登录")
                 }
             } else {
-                "Choose an account or play offline".into()
+                "选择账号或离线游玩".into()
             };
-            ("Your accounts", line)
+            ("你的账号", line)
         } else if self.ely {
-            (
-                "Ely.by account",
-                "Credentials go only to authserver.ely.by".into(),
-            )
+            ("Ely.by 账号", "凭据仅发送至 authserver.ely.by".into())
         } else if self.offline {
             (
-                "Offline profile",
-                "A local name for single-player and LAN".into(),
+                "离线账号配置",
+                "仅用于单人游戏和局域网联机的本地名称".into(),
             )
         } else {
             let line = if let Some(name) = &self.profile {
                 if self.signed_in {
-                    format!("Already signed in as {name}")
+                    format!("已登录为 {name}")
                 } else {
-                    format!("Sign in to use {name}")
+                    format!("登录以使用 {name}")
                 }
             } else {
-                "Xbox and Minecraft profile".into()
+                "Xbox Live 与 Minecraft 账号配置".into()
             };
-            ("Microsoft account", line)
+            ("Microsoft 账号", line)
         };
         if !self.providers {
             let back = [x + 16.0, y + 16.0, 38.0, 38.0];
@@ -465,23 +460,13 @@ impl Login {
             for (i, (label, note, action, mark)) in [
                 (
                     "Microsoft",
-                    "Xbox and Minecraft",
+                    "Xbox Live 与 Minecraft",
                     Action::MicrosoftAccount,
                     "M",
                 ),
-                ("Ely.by", "Alternative auth", Action::ElySignIn, "E"),
-                (
-                    "Offline",
-                    "Play without signing in",
-                    Action::OfflineAccount,
-                    "O",
-                ),
-                (
-                    "Saved accounts",
-                    "Switch account",
-                    Action::SavedAccounts,
-                    "S",
-                ),
+                ("Ely.by", "第三方认证服务", Action::ElySignIn, "E"),
+                ("离线模式", "无需登录即可游玩", Action::OfflineAccount, "O"),
+                ("已保存账号", "切换账号", Action::SavedAccounts, "S"),
             ]
             .into_iter()
             // The online build (starling_account::OFFLINE off) has no Ely.by or offline choice.
@@ -527,7 +512,7 @@ impl Login {
                 ui,
                 targets,
                 [x + 20.0, footer_y, w - 40.0, 42.0],
-                "Close",
+                "关闭",
                 Action::CloseLogin,
                 false,
             );
@@ -538,7 +523,7 @@ impl Login {
             let row_h = ((footer_y - content_y - 26.0) / 4.0).clamp(36.0, 56.0);
             let offline_current = self.profile.is_none();
             let offline_label = if offline_name.trim().is_empty() {
-                "Offline player"
+                "离线玩家"
             } else {
                 offline_name
             };
@@ -547,7 +532,7 @@ impl Login {
                 targets,
                 [x + 20.0, content_y, w - 40.0, row_h],
                 offline_label,
-                "Offline profile",
+                "离线账号配置",
                 offline_current,
                 Action::SelectOffline,
             );
@@ -600,7 +585,7 @@ impl Login {
                 ui,
                 targets,
                 [after, footer_y, add_w, 38.0],
-                "Add account",
+                "添加账号",
                 Action::AddAccount,
                 false,
             );
@@ -608,7 +593,7 @@ impl Login {
                 ui,
                 targets,
                 [after + add_w + 8.0, footer_y, rest - add_w - 8.0, 38.0],
-                "Done",
+                "完成",
                 Action::CloseLogin,
                 true,
             );
@@ -619,25 +604,13 @@ impl Login {
             for (i, (name, label, value, secret, placeholder)) in [
                 (
                     "ely_username",
-                    "Username or email",
+                    "用户名或邮箱",
                     self.username.as_str(),
                     false,
-                    "Username or email",
+                    "用户名或邮箱",
                 ),
-                (
-                    "ely_password",
-                    "Password",
-                    self.password.as_str(),
-                    true,
-                    "Password",
-                ),
-                (
-                    "ely_otp",
-                    "Two-factor code",
-                    self.otp.as_str(),
-                    true,
-                    "Optional",
-                ),
+                ("ely_password", "密码", self.password.as_str(), true, "密码"),
+                ("ely_otp", "两步验证码", self.otp.as_str(), true, "选填"),
             ]
             .into_iter()
             .enumerate()
@@ -666,7 +639,7 @@ impl Login {
                     ui,
                     targets,
                     [x + 20.0, footer_y, w - 40.0, 42.0],
-                    "Done editing",
+                    "完成编辑",
                     Action::FinishNameEdit,
                     true,
                 );
@@ -689,9 +662,9 @@ impl Login {
                 targets,
                 [x + 20.0, footer_y, w - 40.0, 42.0],
                 if self.pending() {
-                    "Signing in..."
+                    "正在登录..."
                 } else {
-                    "Sign in to Ely.by"
+                    "登录 Ely.by"
                 },
                 Action::SubmitEly,
                 true,
@@ -700,7 +673,7 @@ impl Login {
                 ui,
                 targets,
                 [x + 20.0, footer_y - 48.0, w - 40.0, 36.0],
-                "Back to accounts",
+                "返回账号列表",
                 Action::Account,
                 false,
             );
@@ -714,13 +687,13 @@ impl Login {
                 content_y,
                 w - 40.0,
                 58.0,
-                "Player name",
+                "玩家名称",
                 offline_name,
-                "Enter a name",
+                "输入名称",
                 focused,
             );
             targets.push(([x + 20.0, content_y, w - 40.0, 58.0], Action::Field("name")));
-            let count = format!("{}/16 characters", offline_name.chars().count());
+            let count = format!("{}/16 个字符", offline_name.chars().count());
             ui.text(
                 Face::Regular,
                 11.5,
@@ -733,7 +706,7 @@ impl Login {
                 x + 20.0,
                 content_y + 88.0,
                 w - 40.0,
-                "This name is local; it is not an online identity.",
+                "此名称仅用于本地，并非在线账号身份。",
                 login_muted(),
             );
             if focused {
@@ -741,7 +714,7 @@ impl Login {
                     ui,
                     targets,
                     [x + 20.0, footer_y, w - 40.0, 42.0],
-                    "Done editing",
+                    "完成编辑",
                     Action::FinishNameEdit,
                     true,
                 );
@@ -751,7 +724,7 @@ impl Login {
                 ui,
                 targets,
                 [x + 20.0, footer_y, w - 40.0, 42.0],
-                "Use offline account",
+                "使用离线账号",
                 Action::SelectOffline,
                 true,
             );
@@ -759,7 +732,7 @@ impl Login {
                 ui,
                 targets,
                 [x + 20.0, footer_y - 48.0, w - 40.0, 36.0],
-                "Back to accounts",
+                "返回账号列表",
                 Action::Account,
                 false,
             );
@@ -804,9 +777,9 @@ impl Login {
             card[1] + 60.0,
             login_muted(),
             if self.signed_in {
-                "Microsoft · Connected"
+                "Microsoft · 已连接"
             } else {
-                "Microsoft · Not connected"
+                "Microsoft · 未连接"
             },
         );
 
@@ -828,7 +801,7 @@ impl Login {
                 x + 34.0,
                 row_y + 12.0,
                 login_muted(),
-                "SIGN-IN CODE",
+                "登录验证码",
             );
             ui.text(
                 Face::SemiBold,
@@ -844,7 +817,7 @@ impl Login {
                 ui,
                 targets,
                 [x + 20.0, row_y, half, 38.0],
-                "Copy code",
+                "复制代码",
                 Action::CopyLoginCode,
                 false,
             );
@@ -852,21 +825,21 @@ impl Login {
                 ui,
                 targets,
                 [x + 32.0 + half, row_y, half, 38.0],
-                "Open browser",
+                "打开浏览器",
                 Action::LoginLink,
                 false,
             );
             row_y += 46.0;
         } else {
             let text = if self.signed_in {
-                "Your account is saved on this device. Sessions renew automatically."
+                "你的账号已保存，会话会自动续期。"
             } else {
-                "You sign in inside Microsoft's browser; this app never sees your password."
+                "登录将在 Microsoft 浏览器中进行，本应用不会获取密码。"
             };
             row_y = paragraph(ui, x + 20.0, row_y, w - 40.0, text, login_muted(), 2) + 8.0;
         }
         let message = if matches!(&self.state, Some(SignInState::Starting)) {
-            "Requesting a sign-in code..."
+            "正在获取登录验证码..."
         } else {
             self.message.as_str()
         };
@@ -878,19 +851,19 @@ impl Login {
                 ui,
                 targets,
                 [x + 20.0, row_y, w - 40.0, 30.0],
-                "Request Minecraft API approval",
+                "申请 Minecraft API 审批",
                 Action::ReviewApp,
                 false,
             );
         }
         let (label, action) = if matches!(&self.state, Some(SignInState::Code(_))) {
-            ("Copy code and open browser", Action::LoginLink)
+            ("复制代码并打开浏览器", Action::LoginLink)
         } else if self.pending() {
-            ("Restart browser sign-in", Action::SignIn)
+            ("重新启动浏览器登录", Action::SignIn)
         } else if self.signed_in {
-            ("Switch Microsoft account", Action::SignIn)
+            ("切换 Microsoft 账号", Action::SignIn)
         } else {
-            ("Sign in with browser", Action::SignIn)
+            ("通过浏览器登录", Action::SignIn)
         };
         button(
             ui,
@@ -905,16 +878,16 @@ impl Login {
             ui,
             targets,
             [x + 20.0, footer_y - 48.0, half, 38.0],
-            "Device code",
+            "设备代码登录",
             Action::DeviceSignIn,
             false,
         );
         let (second_label, second_action) = if self.pending() {
-            ("Cancel", Action::CancelLogin)
+            ("取消", Action::CancelLogin)
         } else if self.profile.is_some() {
-            ("Sign out", Action::SignOut)
+            ("退出登录", Action::SignOut)
         } else {
-            ("Back", Action::Account)
+            ("返回", Action::Account)
         };
         button(
             ui,

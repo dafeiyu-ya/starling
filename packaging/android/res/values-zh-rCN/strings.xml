@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_write_failed">无法写入 %1$s</string>
+    <string name="diagnostic_report_label">诊断报告</string>
+    <string name="launcher_handing_file">正在将文件交给 Starling…</string>
+    <string name="launcher_restarting">正在重新启动 Starling…</string>
+    <string name="launcher_restart_subtitle">"RUST 版  •  Android 启动器"</string>
+    <string name="native_mods_crashed_twice">包含原生模组的构建连续两次在显示画面前关闭，因此 Starling 已在不加载它的情况下启动。</string>
+    <string name="native_mods_load_failed">无法加载包含原生模组的构建（%1$s），因此 Starling 已在不加载它的情况下启动。</string>
+    <string name="mod_permission_microphone">麦克风</string>
+    <string name="mod_permission_request_single">%1$s 需要使用%2$s。</string>
+    <string name="mod_permission_request_multiple">%1$s 需要使用%2$s。</string>
+    <string name="mod_permission_title">原生模组需要权限</string>
+    <string name="mod_permission_message">%1$s\n\n接下来 Android 会向你请求授权。之后你可以随时在应用设置中更改。</string>
+    <string name="mod_permission_continue">继续</string>
+    <string name="mod_permission_not_now">暂不</string>
+    <string name="list_separator">、</string>
+    <string name="list_last_separator">" 和 "</string>
+    <string name="build_server_hint">https://example.com</string>
+    <string name="build_server_warning_heading">我们不对第三方构建服务器承担任何责任</string>
+    <string name="build_server_warning_body">其他服务器返回的游戏程序会在 Starling 内部以完整权限运行，包括访问你的存档和已登录账号。请仅使用你自己搭建或完全信任的服务器。发送给服务器的仅包含你的原生模组文件。</string>
+    <string name="build_server_title">构建服务器</string>
+    <string name="build_server_use_this">使用此服务器</string>
+    <string name="build_server_invalid_address">这不是有效的 https:// 地址，未作任何更改。</string>
+    <string name="build_server_use_default">使用 Starling 默认服务器</string>
+    <string name="build_server_cancel">取消</string>
+    <string name="sunrise_import_working">正在从 Horizon Android 导入你的世界</string>
+    <string name="sunrise_import_wrong_folder">这不是 Horizon Android 的文件夹：请在位置列表中选择 Sunrise</string>
+    <string name="sunrise_import_read_failed">无法读取 Horizon Android 的文件：请先关闭 Horizon Android 后重试</string>
+    <string name="sunrise_import_nothing_found">Horizon Android 该位置中没有世界或资源包</string>
+    <string name="work_service_default_status">Starling 正在运行</string>
+    <string name="work_service_channel_name">Starling 后台任务</string>
+</resources>

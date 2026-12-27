@@ -13,8 +13,8 @@
 //! `id`. Clicks run the same layout with [`Ui::dry`] and read [`Ui::hit`]: one
 //! function draws and hit-tests, so they never disagree.
 use crate::hud::{HudAtlas, HudBatch, Rect};
-use ab_glyph::{Font as _, FontRef, PxScale, ScaleFont as _};
-use std::{cell::RefCell, collections::HashMap, path::Path};
+use ab_glyph::{Font as _, FontRef, FontVec, PxScale, ScaleFont as _};
+use std::{cell::RefCell, collections::HashMap, path::Path, sync::OnceLock};
 
 /// A Sunrise-only preference from `sunrise.txt` beside `options.txt`
 /// (`key:value` lines), so vanilla's options file stays exactly as vanilla
@@ -136,8 +136,58 @@ pub enum Icon {
     Share,
 }
 
+static CJK_FALLBACK_FONT: OnceLock<Option<FontVec>> = OnceLock::new();
+
+fn load_cjk_fallback_font() -> Option<&'static FontVec> {
+    CJK_FALLBACK_FONT
+        .get_or_init(|| {
+            const CANDIDATES: &[&str] = &[
+                "/system/fonts/NotoSansCJK-Regular.ttc",
+                "/product/fonts/NotoSansCJK-Regular.ttc",
+                "/system/fonts/NotoSansSC-Regular.otf",
+                "/system/fonts/NotoSansSC-Regular.ttf",
+                "/system/fonts/MiSansVF.ttf",
+                "/system/fonts/MiSans-Regular.ttf",
+                "/system/fonts/HarmonyOS_Sans_SC.ttf",
+                "/system/fonts/DroidSansFallback.ttf",
+                "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+                "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+            ];
+            for path in CANDIDATES {
+                let Ok(data) = std::fs::read(path) else {
+                    continue;
+                };
+                if path.ends_with(".ttc") {
+                    // Index 2 in NotoSansCJK-Regular.ttc is Simplified Chinese (SC).
+                    let best_idx = [2u32, 0, 1, 3].into_iter().find(|&idx| {
+                        FontRef::try_from_slice_and_index(&data, idx)
+                            .is_ok_and(|f| f.glyph_id('中').0 != 0)
+                    });
+                    if let Some(idx) = best_idx
+                        && let Ok(font) = FontVec::try_from_vec_and_index(data, idx)
+                    {
+                        return Some(font);
+                    }
+                } else if let Ok(font) = FontVec::try_from_vec(data)
+                    && font.glyph_id('中').0 != 0
+                {
+                    return Some(font);
+                }
+            }
+            None
+        })
+        .as_ref()
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum GlyphFont {
+    Face(Face),
+    Fallback,
+}
+
 struct Fonts {
     faces: [FontRef<'static>; 4],
+    fallback: Option<&'static FontVec>,
 }
 impl Fonts {
     fn load() -> Self {
@@ -149,6 +199,7 @@ impl Fonts {
                 f(sunrise_theme::fonts::GEIST_SEMIBOLD),
                 f(sunrise_theme::fonts::GEIST_MONO),
             ],
+            fallback: load_cjk_fallback_font(),
         }
     }
     fn face(&self, f: Face) -> &FontRef<'static> {
@@ -160,10 +211,79 @@ impl Fonts {
         let upem = font.units_per_em().unwrap_or(1000.0);
         PxScale::from(px * font.height_unscaled() / upem)
     }
+    fn fallback_scale(&self, px: f32) -> Option<PxScale> {
+        let fb = self.fallback?;
+        let upem = fb.units_per_em().unwrap_or(1000.0);
+        Some(PxScale::from(px * fb.height_unscaled() / upem))
+    }
+    /// Pick primary Geist face when it has the glyph; otherwise fall back to the system CJK font.
+    fn resolve(&self, face: Face, ch: char) -> (GlyphFont, ab_glyph::GlyphId) {
+        let primary_id = self.face(face).glyph_id(ch);
+        if primary_id.0 != 0 || ch.is_whitespace() {
+            return (GlyphFont::Face(face), primary_id);
+        }
+        if let Some(fb) = self.fallback {
+            let fb_id = fb.glyph_id(ch);
+            if fb_id.0 != 0 {
+                return (GlyphFont::Fallback, fb_id);
+            }
+        }
+        (GlyphFont::Face(face), primary_id)
+    }
+    fn advance_and_kern(
+        &self,
+        prev: Option<(GlyphFont, ab_glyph::GlyphId)>,
+        font: GlyphFont,
+        id: ab_glyph::GlyphId,
+        px: f32,
+    ) -> (f32, f32) {
+        match font {
+            GlyphFont::Face(face) => {
+                let scaled = self.face(face).as_scaled(self.scale(face, px));
+                let kern = match prev {
+                    Some((GlyphFont::Face(pf), pid)) if pf == face => scaled.kern(pid, id),
+                    _ => 0.0,
+                };
+                (scaled.h_advance(id), kern)
+            }
+            GlyphFont::Fallback => {
+                if let (Some(fb), Some(scale)) = (self.fallback, self.fallback_scale(px)) {
+                    let scaled = fb.as_scaled(scale);
+                    let kern = match prev {
+                        Some((GlyphFont::Fallback, pid)) => scaled.kern(pid, id),
+                        _ => 0.0,
+                    };
+                    (scaled.h_advance(id), kern)
+                } else {
+                    (0.0, 0.0)
+                }
+            }
+        }
+    }
+    fn outline_glyph(
+        &self,
+        font: GlyphFont,
+        id: ab_glyph::GlyphId,
+        px: f32,
+    ) -> Option<ab_glyph::OutlinedGlyph> {
+        match font {
+            GlyphFont::Face(face) => {
+                let scale = self.scale(face, px);
+                let glyph = id.with_scale_and_position(scale, ab_glyph::point(0.0, 0.0));
+                self.face(face).outline_glyph(glyph)
+            }
+            GlyphFont::Fallback => {
+                let fb = self.fallback?;
+                let scale = self.fallback_scale(px)?;
+                let glyph = id.with_scale_and_position(scale, ab_glyph::point(0.0, 0.0));
+                fb.outline_glyph(glyph)
+            }
+        }
+    }
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Key {
-    Glyph(Face, u16, u16),
+    Glyph(GlyphFont, u16, u16),
     /// A quarter disc (`0`) or a quarter ring of `(radius_px, thickness_px)`.
     Corner(u16, u16),
     /// A supersampled vector icon at this pixel size.
@@ -585,15 +705,23 @@ impl Cache {
             h,
         })
     }
+    #[cfg(test)]
     fn glyph(&mut self, atlas: &HudAtlas, face: Face, id: ab_glyph::GlyphId, px: f32) -> Cached {
+        self.glyph_for(atlas, GlyphFont::Face(face), id, px)
+    }
+    fn glyph_for(
+        &mut self,
+        atlas: &HudAtlas,
+        font: GlyphFont,
+        id: ab_glyph::GlyphId,
+        px: f32,
+    ) -> Cached {
         let size = (px * 4.0).round() as u16;
-        let key = Key::Glyph(face, id.0, size);
+        let key = Key::Glyph(font, id.0, size);
         if let Some(c) = self.entries.get(&key) {
             return *c;
         }
-        let scale = self.fonts.scale(face, f32::from(size) / 4.0);
-        let glyph = id.with_scale_and_position(scale, ab_glyph::point(0.0, 0.0));
-        let made = match self.fonts.face(face).outline_glyph(glyph) {
+        let made = match self.fonts.outline_glyph(font, id, f32::from(size) / 4.0) {
             Some(outline) => {
                 let b = outline.px_bounds();
                 let (w, h) = (b.width() as u32, b.height() as u32);
@@ -839,24 +967,22 @@ impl<'a> Ui<'a> {
         let px = (size * self.density * 4.0).round() / 4.0;
         let max_px = width * self.density;
         with_cache(self.atlas, |cache| {
-            let font = cache.fonts.face(face);
-            let scaled = font.as_scaled(cache.fonts.scale(face, px));
             let mut total = 0.0;
             let mut prev = None;
             for ch in text.chars() {
-                let id = font.glyph_id(ch);
-                if let Some(p) = prev {
-                    total += scaled.kern(p, id);
-                }
-                total += scaled.h_advance(id);
-                prev = Some(id);
+                let (font, id) = cache.fonts.resolve(face, ch);
+                let (adv, kern) = cache.fonts.advance_and_kern(prev, font, id, px);
+                total += kern + adv;
+                prev = Some((font, id));
             }
             if total <= max_px {
                 return text.to_owned();
             }
             crate::android_control_text::fit(text, max_px, |previous, ch| {
-                let id = font.glyph_id(ch);
-                previous.map_or(0.0, |p| scaled.kern(font.glyph_id(p), id)) + scaled.h_advance(id)
+                let prev = previous.map(|p| cache.fonts.resolve(face, p));
+                let (font, id) = cache.fonts.resolve(face, ch);
+                let (adv, kern) = cache.fonts.advance_and_kern(prev, font, id, px);
+                kern + adv
             })
         })
     }
@@ -1339,17 +1465,13 @@ impl<'a> Ui<'a> {
     pub fn measure(&self, face: Face, size: f32, text: &str) -> f32 {
         let px = (size * self.density * 4.0).round() / 4.0;
         with_cache(self.atlas, |c| {
-            let font = c.fonts.face(face);
-            let scaled = font.as_scaled(c.fonts.scale(face, px));
             let mut w = 0.0;
             let mut prev = None;
             for ch in text.chars() {
-                let id = font.glyph_id(ch);
-                if let Some(p) = prev {
-                    w += scaled.kern(p, id);
-                }
-                w += scaled.h_advance(id);
-                prev = Some(id);
+                let (font, id) = c.fonts.resolve(face, ch);
+                let (adv, kern) = c.fonts.advance_and_kern(prev, font, id, px);
+                w += kern + adv;
+                prev = Some((font, id));
             }
             w / self.density
         })
@@ -1388,21 +1510,17 @@ impl<'a> Ui<'a> {
             let mut pen = x0;
             let mut prev = None;
             for ch in text.chars() {
-                let (id, advance, kern) = {
-                    let font = c.fonts.face(face);
-                    let id = font.glyph_id(ch);
-                    let f = font.as_scaled(scale);
-                    (id, f.h_advance(id), prev.map_or(0.0, |p| f.kern(p, id)))
-                };
+                let (font, id) = c.fonts.resolve(face, ch);
+                let (advance, kern) = c.fonts.advance_and_kern(prev, font, id, px);
                 pen += kern;
                 if real && !ch.is_whitespace() {
-                    let g = c.glyph(atlas, face, id, px);
+                    let g = c.glyph_for(atlas, font, id, px);
                     if let Some(rect) = g.rect {
                         quads.push(((pen + g.left).round(), baseline + g.top, rect));
                     }
                 }
                 pen += advance;
-                prev = Some(id);
+                prev = Some((font, id));
             }
             (pen - x0) / density
         });
@@ -2072,13 +2190,14 @@ fn wrapping_lines(ui: &Ui, face: Face, size: f32, text: &str, max_w: f32) -> Vec
                 break;
             }
             if line.is_empty() {
-                // The word alone does not fit: hard-break it at the edge.
+                // The word alone does not fit: hard-break it at the edge (handles CJK without spaces).
                 let mut end = 0;
                 for (i, ch) in word.char_indices() {
-                    if i > 0 && ui.measure(face, size, &word[..i]) > max_w {
+                    let next = i + ch.len_utf8();
+                    if end > 0 && ui.measure(face, size, &word[..next]) > max_w {
                         break;
                     }
-                    end = i + ch.len_utf8();
+                    end = next;
                 }
                 lines.push(word[..end].to_owned());
                 word = &word[end..];
@@ -2123,27 +2242,27 @@ impl ThemePreset {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::ObsidianViolet => "Obsidian Violet",
-            Self::CyberCyan => "Cyber Cyan",
-            Self::EmeraldForest => "Emerald Forest",
-            Self::CrimsonEmber => "Crimson Ember",
-            Self::SolarGold => "Solar Gold",
-            Self::SakuraRose => "Sakura Rose",
-            Self::DaylightFrost => "Daylight Frost",
-            Self::Custom => "Custom Theme",
+            Self::ObsidianViolet => "黑曜紫罗兰",
+            Self::CyberCyan => "赛博青蓝",
+            Self::EmeraldForest => "翡翠森绿",
+            Self::CrimsonEmber => "绯红余烬",
+            Self::SolarGold => "烈阳流金",
+            Self::SakuraRose => "樱花绯粉",
+            Self::DaylightFrost => "晨光霜白",
+            Self::Custom => "自定义主题",
         }
     }
 
     pub fn subtitle(self) -> &'static str {
         match self {
-            Self::ObsidianViolet => "Signature Sunrise dark violet",
-            Self::CyberCyan => "Deep slate with electric cyan",
-            Self::EmeraldForest => "Woodland moss with emerald mint",
-            Self::CrimsonEmber => "Obsidian ruby with warm coral",
-            Self::SolarGold => "Dark bronze with radiant amber",
-            Self::SakuraRose => "Twilight plum with blossom pink",
-            Self::DaylightFrost => "High-contrast Material 3 light",
-            Self::Custom => "Personalized colors & gradients",
+            Self::ObsidianViolet => "Sunrise 标志性暗紫主题",
+            Self::CyberCyan => "深邃岩灰与电光青蓝",
+            Self::EmeraldForest => "林地苔藓与翡翠薄荷",
+            Self::CrimsonEmber => "黑曜宝石与暖珊瑚红",
+            Self::SolarGold => "深古铜与炽烈琥珀金",
+            Self::SakuraRose => "暮梅暗调与樱花粉色",
+            Self::DaylightFrost => "高对比度 Material 3 浅色",
+            Self::Custom => "自定义配色与渐变效果",
         }
     }
 
@@ -2186,8 +2305,8 @@ pub enum ThemeAppearance {
 impl ThemeAppearance {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Dark => "Dark Mode",
-            Self::Light => "Light Mode",
+            Self::Dark => "深色模式",
+            Self::Light => "浅色模式",
         }
     }
 }
@@ -2203,8 +2322,8 @@ pub enum BackgroundMode {
 impl BackgroundMode {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Solid => "Solid Color",
-            Self::Gradient => "Multi-Stop Gradient",
+            Self::Solid => "纯色背景",
+            Self::Gradient => "多段渐变",
         }
     }
 }
@@ -2229,10 +2348,10 @@ impl GradientDirection {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Vertical => "Top → Bottom",
-            Self::Horizontal => "Left → Right",
-            Self::DiagonalDown => "Diagonal ↘",
-            Self::DiagonalUp => "Diagonal ↗",
+            Self::Vertical => "上 → 下",
+            Self::Horizontal => "左 → 右",
+            Self::DiagonalDown => "斜向 ↘",
+            Self::DiagonalUp => "斜向 ↗",
         }
     }
 
@@ -2248,14 +2367,14 @@ impl GradientDirection {
 
 /// Curated palette swatches for quick one-tap selection in Launcher Settings -> Theme.
 pub const THEME_ACCENT_SWATCHES: [(u32, &str, &str); 8] = [
-    (0x9A7BFF, "#9A7BFF", "Violet"),
-    (0x38BDF8, "#38BDF8", "Cyan"),
-    (0x34D399, "#34D399", "Emerald"),
-    (0xF87171, "#F87171", "Crimson"),
-    (0xFBBF24, "#FBBF24", "Amber"),
-    (0xF472B6, "#F472B6", "Sakura"),
-    (0x60A5FA, "#60A5FA", "Cobalt"),
-    (0xA78BFA, "#A78BFA", "Iris"),
+    (0x9A7BFF, "#9A7BFF", "紫罗兰"),
+    (0x38BDF8, "#38BDF8", "青蓝"),
+    (0x34D399, "#34D399", "翡翠"),
+    (0xF87171, "#F87171", "绯红"),
+    (0xFBBF24, "#FBBF24", "琥珀"),
+    (0xF472B6, "#F472B6", "樱粉"),
+    (0x60A5FA, "#60A5FA", "钴蓝"),
+    (0xA78BFA, "#A78BFA", "鸢尾紫"),
 ];
 
 pub const THEME_BG_SWATCHES_DARK: [(u32, &str, &str); 6] = [

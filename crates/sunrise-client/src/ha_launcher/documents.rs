@@ -96,7 +96,7 @@ fn imported(text: impl Into<String>, kind: Kind) {
 pub fn poll() -> Option<Notice> {
     if crate::ha_launcher::document_provider::take_changes() {
         return Some(Notice {
-            text: "Content files changed. Reload packs to apply.".into(),
+            text: "内容文件已更改，请重新加载资源包以应用。".into(),
             changed: true,
             kind: None,
         });
@@ -109,12 +109,12 @@ pub fn poll() -> Option<Notice> {
 }
 pub fn begin(kind: Kind, home: PathBuf) -> std::result::Result<(), String> {
     if busy() {
-        return Err("Finish or cancel the current import first".into());
+        return Err("请先完成或取消当前导入".into());
     }
     CANCEL.store(false, Ordering::Relaxed);
     crate::ha_launcher::platform::hide();
     let cache = crate::ha_launcher::platform::cache_dir()
-        .ok_or("Could not access the Android import cache")?
+        .ok_or("无法访问 Android 导入缓存")?
         .join("content-imports");
     STATE.lock().unwrap_or_else(|e| e.into_inner()).request = Some(Request {
         kind,
@@ -124,10 +124,10 @@ pub fn begin(kind: Kind, home: PathBuf) -> std::result::Result<(), String> {
         cache,
     });
     if !crate::ha_launcher::native_ime::pick_document() {
-        picker_failed("Android document picker is unavailable");
-        return Err("Android document picker is unavailable".into());
+        picker_failed("Android 文件选择器不可用");
+        return Err("Android 文件选择器不可用".into());
     }
-    notice(format!("Choose a {} file", kind.label()), false);
+    notice(format!("请选择{}文件", kind.label()), false);
     Ok(())
 }
 pub fn picker_failed(error: &str) {
@@ -139,12 +139,12 @@ pub fn begin_appearance(
     kind: crate::ha_launcher::skins::library::Kind,
 ) -> std::result::Result<(), String> {
     if busy() {
-        return Err("Finish or cancel the current import first".into());
+        return Err("请先完成或取消当前导入".into());
     }
     CANCEL.store(false, Ordering::Relaxed);
     crate::ha_launcher::platform::hide();
     let cache = crate::ha_launcher::platform::cache_dir()
-        .ok_or("Could not access Android's import cache")?
+        .ok_or("无法访问 Android 导入缓存")?
         .join("appearance-imports");
     STATE.lock().unwrap_or_else(|e| e.into_inner()).request = Some(Request {
         kind: Kind::Packs,
@@ -154,22 +154,22 @@ pub fn begin_appearance(
         cache,
     });
     if !crate::ha_launcher::native_ime::pick_document() {
-        picker_failed("Android document picker is unavailable");
-        return Err("Android document picker is unavailable".into());
+        picker_failed("Android 文件选择器不可用");
+        return Err("Android 文件选择器不可用".into());
     }
-    notice("Choose a skin or cape PNG", false);
+    notice("请选择皮肤或披风 PNG 图片", false);
     Ok(())
 }
 
 /// Opens Android's `ACTION_OPEN_DOCUMENT` picker to import a file directly into `target_dir`.
 pub fn begin_into_dir(target_dir: PathBuf) -> std::result::Result<(), String> {
     if busy() {
-        return Err("Finish or cancel the current import first".into());
+        return Err("请先完成或取消当前导入".into());
     }
     CANCEL.store(false, Ordering::Relaxed);
     crate::ha_launcher::platform::hide();
     let cache = crate::ha_launcher::platform::cache_dir()
-        .ok_or("Could not access the Android import cache")?
+        .ok_or("无法访问 Android 导入缓存")?
         .join("file-manager-imports");
     STATE.lock().unwrap_or_else(|e| e.into_inner()).request = Some(Request {
         kind: Kind::Packs,
@@ -179,10 +179,10 @@ pub fn begin_into_dir(target_dir: PathBuf) -> std::result::Result<(), String> {
         cache,
     });
     if !crate::ha_launcher::native_ime::pick_document() {
-        picker_failed("Android document picker is unavailable");
-        return Err("Android document picker is unavailable".into());
+        picker_failed("Android 文件选择器不可用");
+        return Err("Android 文件选择器不可用".into());
     }
-    notice("Choose a file to import into this folder", false);
+    notice("请选择要导入到此文件夹的文件", false);
     Ok(())
 }
 
@@ -195,16 +195,16 @@ pub fn export_file(
     let meta = std::fs::symlink_metadata(file_path).map_err(|e| e.to_string())?;
     // A world is a folder: Files opens on its folder (worlds) just the same, where it is copied or shared.
     if meta.file_type().is_symlink() || !(meta.is_file() || meta.is_dir()) {
-        return Err("Only files and folders can be exported.".into());
+        return Err("仅支持导出文件和文件夹。".into());
     }
     let file_name = file_path
         .file_name()
         .and_then(|s| s.to_str())
-        .ok_or("Invalid filename")?;
+        .ok_or("无效的文件名")?;
     if meta.is_file() && file_name.to_ascii_lowercase().ends_with(".png") {
         let _ = crate::ha_launcher::gallery::save(file_path);
         return Ok(format!(
-            "Exporting '{file_name}' to Pictures/SunriseAndroid..."
+            "正在导出“{file_name}”到 Pictures/SunriseAndroid..."
         ));
     }
     let rel_str = file_path
@@ -227,11 +227,11 @@ pub fn export_file(
     };
     if crate::ha_launcher::platform::open_documents(&saf_folder) {
         Ok(format!(
-            "Opened '{file_name}' in Android Files for sharing/export."
+            "已在 Android 文件中打开“{file_name}”以便分享或导出。"
         ))
     } else {
         Ok(format!(
-            "Ready to export '{file_name}' via system Files > Starling."
+            "已准备好通过系统“文件 > Starling”导出“{file_name}”。"
         ))
     }
 }
@@ -253,11 +253,11 @@ pub fn document_result(
         .request
         .take();
     let Some(pending) = pending else {
-        notice("Import interrupted. Choose the file again.", false);
+        notice("导入已中断，请重新选择文件。", false);
         return;
     };
     if result != -1 || uri.is_null() {
-        notice("Import cancelled", false);
+        notice("导入已取消", false);
         return;
     }
     let setup = (|| -> jni::errors::Result<_> {
@@ -267,11 +267,11 @@ pub fn document_result(
     })();
     let Ok((vm, activity, uri)) = setup else {
         let _ = env.exception_clear();
-        notice("Could not read the selected document", false);
+        notice("无法读取所选文档", false);
         return;
     };
     if !uri.starts_with("content://") || uri.len() > 8192 {
-        notice("Unsupported document URI", false);
+        notice("不支持的文档 URI", false);
         return;
     }
     STATE.lock().unwrap_or_else(|e| e.into_inner()).working = true;
@@ -299,12 +299,12 @@ pub fn document_result(
             })();
             STATE.lock().unwrap_or_else(|e| e.into_inner()).working = false;
             if let Err(error) = result {
-                notice(format!("Import failed: {error}"), false);
+                notice(format!("导入失败：{error}"), false);
             }
         });
     if let Err(error) = spawned {
         STATE.lock().unwrap_or_else(|e| e.into_inner()).working = false;
-        notice(format!("Import failed: {error}"), false);
+        notice(format!("导入失败：{error}"), false);
     }
 }
 fn stage(request: Request, mut input: std::fs::File, name: String) -> Result<()> {
@@ -315,14 +315,14 @@ fn stage(request: Request, mut input: std::fs::File, name: String) -> Result<()>
             .file_type()
             .is_symlink()
         {
-            return Err("Refusing a redirected destination folder".into());
+            return Err("拒绝使用被重定向的目标文件夹".into());
         }
         std::fs::create_dir_all(&request.cache)?;
         if std::fs::symlink_metadata(&request.cache)?
             .file_type()
             .is_symlink()
         {
-            return Err("Refusing a redirected import cache".into());
+            return Err("拒绝使用被重定向的导入缓存".into());
         }
         let stamp = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
         let staged = request.cache.join(format!(".import-fm-{stamp}.part"));
@@ -332,13 +332,13 @@ fn stage(request: Request, mut input: std::fs::File, name: String) -> Result<()>
                 .create_new(true)
                 .open(&staged)?;
             content_files::copy_bounded(&mut input, &mut output, |bytes| {
-                notice(format!("Importing {name}: {} KiB", bytes / 1024), false);
+                notice(format!("正在导入 {name}：{} KiB", bytes / 1024), false);
                 !CANCEL.load(Ordering::Relaxed)
             })?;
             output.sync_all()?;
             drop(output);
             if CANCEL.load(Ordering::Relaxed) {
-                return Err("Import cancelled".into());
+                return Err("导入已取消".into());
             }
             let dest =
                 crate::ha_launcher::document_store::unique_destination_path(&target_dir, &name)?;
@@ -348,10 +348,7 @@ fn stage(request: Request, mut input: std::fs::File, name: String) -> Result<()>
                 .to_string_lossy()
                 .into_owned();
             move_into(&staged, &dest)?;
-            notice(
-                format!("Imported '{final_name}' into current folder."),
-                true,
-            );
+            notice(format!("已将“{final_name}”导入到当前文件夹。"), true);
             Ok(())
         })();
         if res.is_err() {
@@ -362,37 +359,34 @@ fn stage(request: Request, mut input: std::fs::File, name: String) -> Result<()>
     if let Some(kind) = request.appearance {
         use std::io::Read;
         if !name.to_ascii_lowercase().ends_with(".png") {
-            return Err("Choose a PNG skin or cape".into());
+            return Err("请选择 PNG 格式的皮肤或披风".into());
         }
         let mut bytes = Vec::new();
         input
             .take(crate::ha_launcher::skins::MAX_IMPORT_BYTES as u64 + 1)
             .read_to_end(&mut bytes)?;
         if CANCEL.load(Ordering::Relaxed) {
-            return Err("Import cancelled".into());
+            return Err("导入已取消".into());
         }
         let mut library = crate::ha_launcher::skins::library::Library::load(&request.home)?;
         library.import(&request.home, &name, kind, &bytes)?;
-        notice(
-            "PNG added to the local gallery. Select it to apply locally.",
-            false,
-        );
+        notice("PNG 已添加到本地图库，选中即可在本地应用。", false);
         return Ok(());
     }
     if !content_files::plain_name(&name) || !request.kind.accepts(&name) {
-        return Err("Selected file has the wrong extension for this folder".into());
+        return Err("所选文件的扩展名与此文件夹不匹配".into());
     }
     let dir = request.home.join(request.kind.folder());
     std::fs::create_dir_all(&dir)?;
     if std::fs::symlink_metadata(&dir)?.file_type().is_symlink() {
-        return Err("Refusing a redirected content directory".into());
+        return Err("拒绝使用被重定向的内容目录".into());
     }
     std::fs::create_dir_all(&request.cache)?;
     if std::fs::symlink_metadata(&request.cache)?
         .file_type()
         .is_symlink()
     {
-        return Err("Refusing a redirected import cache".into());
+        return Err("拒绝使用被重定向的导入缓存".into());
     }
     for entry in std::fs::read_dir(&request.cache)?.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
@@ -409,7 +403,7 @@ fn stage(request: Request, mut input: std::fs::File, name: String) -> Result<()>
             .open(&staged)?;
         content_files::copy_bounded(&mut input, &mut output, |bytes| {
             notice(
-                format!("Importing {}: {} KiB", request.kind.label(), bytes / 1024),
+                format!("正在导入{}：{} KiB", request.kind.label(), bytes / 1024),
                 false,
             );
             !CANCEL.load(Ordering::Relaxed)
@@ -433,7 +427,7 @@ fn stage(request: Request, mut input: std::fs::File, name: String) -> Result<()>
         if request.kind == Kind::Mods && sunrise_mod_package::horizon::holds(&staged) {
             sunrise_mod_package::horizon::adopt(&staged)?;
         }
-        notice("Checking archive...", false);
+        notice("正在校验压缩包...", false);
         let native_shader = content_files::validate(&staged, request.kind, &name, || {
             CANCEL.load(Ordering::Relaxed)
         })?;
@@ -449,13 +443,13 @@ fn stage(request: Request, mut input: std::fs::File, name: String) -> Result<()>
                 dir = request.home.join(sunrise_mod_package::mod_list::NATIVE_DIR);
                 std::fs::create_dir_all(&dir)?;
                 if std::fs::symlink_metadata(&dir)?.file_type().is_symlink() {
-                    return Err("Refusing a redirected content directory".into());
+                    return Err("拒绝使用被重定向的内容目录".into());
                 }
             }
             format!("{}.smod", package.manifest.id)
         } else if native_shader || name.to_ascii_lowercase().ends_with(".sshader") {
             let pack = sunrise_shader_api::Pack::read(&staged)?;
-            sunrise_shader_api::check(&pack).map_err(|e| format!("Invalid shader pack: {e:?}"))?;
+            sunrise_shader_api::check(&pack).map_err(|e| format!("无效的光影包：{e:?}"))?;
             let mut path = PathBuf::from(name);
             path.set_extension("sshader");
             path.to_string_lossy().into_owned()
@@ -463,10 +457,10 @@ fn stage(request: Request, mut input: std::fs::File, name: String) -> Result<()>
             name
         };
         if !content_files::plain_name(&name) {
-            return Err("Package has an invalid ID or filename".into());
+            return Err("文件包的 ID 或文件名无效".into());
         }
         if CANCEL.load(Ordering::Relaxed) {
-            return Err("Import cancelled".into());
+            return Err("导入已取消".into());
         }
         let target = dir.join(name);
         if target.exists() {
@@ -475,21 +469,16 @@ fn stage(request: Request, mut input: std::fs::File, name: String) -> Result<()>
                 staged: staged.clone(),
                 target,
             });
-            notice(
-                "File already exists: choose Keep both, Replace or Cancel",
-                false,
-            );
+            notice("文件已存在：请选择保留两者、替换或取消", false);
         } else {
             move_into(&staged, &target)?;
             let file = target.file_name().unwrap_or_default().to_string_lossy();
             imported(
                 if native {
-                    format!(
-                        "Imported the native mod {file}. Compile it in the game's Options > Mods."
-                    )
+                    format!("已导入原生模组 {file}。请在游戏“选项 > 模组”中编译它。")
                 } else {
                     format!(
-                        "Imported {file} into {}. Enable it in game settings.",
+                        "已将 {file} 导入到{}，请在游戏设置中启用。",
                         request.kind.label()
                     )
                 },
@@ -532,7 +521,7 @@ pub fn resolve(choice: Choice) {
     };
     if matches!(choice, Choice::Cancel) {
         let _ = std::fs::remove_file(c.staged);
-        notice("Import cancelled", false);
+        notice("导入已取消", false);
         return;
     }
     let result = (|| -> Result<()> {
@@ -540,13 +529,11 @@ pub fn resolve(choice: Choice) {
             && std::fs::symlink_metadata(&c.target)
                 .is_ok_and(|m| !m.is_file() || m.file_type().is_symlink())
         {
-            return Err("Cannot replace a folder or symbolic link".into());
+            return Err("无法替换文件夹或符号链接".into());
         }
         if matches!(choice, Choice::KeepBoth) {
             if c.kind == Kind::Mods {
-                return Err(
-                    "A mod ID cannot be installed twice; choose Replace to update it".into(),
-                );
+                return Err("同一模组 ID 不能重复安装，请选择“替换”进行更新".into());
             }
             let mut stem = c
                 .target
@@ -563,11 +550,7 @@ pub fn resolve(choice: Choice) {
                 .unwrap_or_default()
                 .to_string_lossy()
                 .into_owned();
-            let dir = c
-                .target
-                .parent()
-                .ok_or("Invalid content folder")?
-                .to_owned();
+            let dir = c.target.parent().ok_or("无效的内容文件夹")?.to_owned();
             for i in 1..=10000 {
                 let candidate = dir.join(format!("{stem} ({i}).{ext}"));
                 if !candidate.exists() {
@@ -575,7 +558,7 @@ pub fn resolve(choice: Choice) {
                     break;
                 }
                 if i == 10000 {
-                    return Err("Too many filename conflicts".into());
+                    return Err("文件名冲突过多".into());
                 }
             }
         }
@@ -583,13 +566,10 @@ pub fn resolve(choice: Choice) {
         Ok(())
     })();
     match result {
-        Ok(()) => imported(
-            "Import completed. Enable it in Installed or game settings.",
-            c.kind,
-        ),
+        Ok(()) => imported("导入完成，请在“已安装”或游戏设置中启用。", c.kind),
         Err(e) => {
             let _ = std::fs::remove_file(c.staged);
-            notice(format!("Import failed: {e}"), false);
+            notice(format!("导入失败：{e}"), false);
         }
     }
 }
@@ -599,7 +579,7 @@ pub fn cancel() {
     if conflict() {
         resolve(Choice::Cancel);
     } else {
-        notice("Import cancelled", false);
+        notice("导入已取消", false);
     }
 }
 pub fn tap(x: f32, y: f32) -> bool {
@@ -644,19 +624,19 @@ pub fn draw_ui(ui: &mut Ui<'_>) {
                 .to_string_lossy()
                 .into_owned(),
             if c.kind == Kind::Mods {
-                vec![("Replace", Choice::Replace), ("Cancel", Choice::Cancel)]
+                vec![("替换", Choice::Replace), ("取消", Choice::Cancel)]
             } else {
                 vec![
-                    ("Keep both", Choice::KeepBoth),
-                    ("Replace", Choice::Replace),
-                    ("Cancel", Choice::Cancel),
+                    ("保留两者", Choice::KeepBoth),
+                    ("替换", Choice::Replace),
+                    ("取消", Choice::Cancel),
                 ]
             },
         )
     } else {
         (
             s.toast.as_ref().map(|v| v.0.clone()).unwrap_or_default(),
-            vec![("Cancel", Choice::Cancel)],
+            vec![("取消", Choice::Cancel)],
         )
     };
     let w = 440.0f32.min(ui.w - 24.0);
@@ -677,9 +657,9 @@ pub fn draw_ui(ui: &mut Ui<'_>) {
         y + 12.0,
         color::TEXT,
         if s.conflict.is_some() {
-            "File exists"
+            "文件已存在"
         } else {
-            "Importing file"
+            "正在导入文件"
         },
     );
     let name = ui.fit_text(Face::Regular, 16.0, &name, w - 24.0);

@@ -59,21 +59,21 @@ pub enum Button {
 /// F3's combinations offered while the F3 button is held: the key binding pressed with it and
 /// what the chip says.
 pub const DEBUG_COMBOS: [(&str, &str); 7] = [
-    ("key.debug.showChunkBorders", "Chunks"),
-    ("key.debug.showHitboxes", "Hitboxes"),
-    ("key.debug.showAdvancedTooltips", "Tooltips"),
-    ("key.debug.copyLocation", "Copy pos"),
-    ("key.debug.reloadResourcePacks", "Packs"),
-    ("key.debug.spectate", "Spectate"),
-    ("key.debug.switchGameMode", "Modes"),
+    ("key.debug.showChunkBorders", "区块"),
+    ("key.debug.showHitboxes", "碰撞箱"),
+    ("key.debug.showAdvancedTooltips", "提示"),
+    ("key.debug.copyLocation", "复制坐标"),
+    ("key.debug.reloadResourcePacks", "资源包"),
+    ("key.debug.spectate", "旁观"),
+    ("key.debug.switchGameMode", "模式"),
 ];
 
 /// The other F keys, shown when a finger reaches the chip after F3's combinations.
 pub const FUNCTION_KEYS: [&str; 11] = [
     "F1 HUD",
-    "F2 Print",
+    "F2 截图",
     "F4",
-    "F5 Camera",
+    "F5 视角",
     "F6",
     "F7",
     "F8",
@@ -102,20 +102,20 @@ impl Button {
     ];
     pub fn label(self) -> &'static str {
         match self {
-            Button::Jump => "Jump",
-            Button::Sneak => "Sneak",
-            Button::Inventory => "Bag",
-            Button::Chat => "Chat",
+            Button::Jump => "跳跃",
+            Button::Sneak => "潜行",
+            Button::Inventory => "背包",
+            Button::Chat => "聊天",
             Button::Pause => "II",
-            Button::Attack => "Hit",
-            Button::Use => "Use",
-            Button::Drop => "Drop",
-            Button::Offhand => "Swap",
-            Button::Camera => "Cam",
+            Button::Attack => "攻击",
+            Button::Use => "使用",
+            Button::Drop => "丢弃",
+            Button::Offhand => "副手",
+            Button::Camera => "视角",
             Button::Command => "/",
             Button::Debug => "F3",
-            Button::Pick => "Pick",
-            Button::Players => "List",
+            Button::Pick => "选取",
+            Button::Players => "玩家",
         }
     }
     /// Its name in touch-layout.json.
@@ -171,8 +171,8 @@ impl Interact {
     /// both, so not "tap").
     pub fn label(self) -> &'static str {
         match self {
-            Interact::Tap => "Touch",
-            Interact::Crosshair => "Aim",
+            Interact::Tap => "触控",
+            Interact::Crosshair => "准星",
         }
     }
     fn next(self) -> Self {
@@ -242,8 +242,8 @@ impl SneakMode {
     /// What the editor's chip says.
     pub fn label(self) -> &'static str {
         match self {
-            SneakMode::Hold => "Hold",
-            SneakMode::Toggle => "Toggle",
+            SneakMode::Hold => "按住",
+            SneakMode::Toggle => "切换",
         }
     }
     /// The other one: the chip switches between them.

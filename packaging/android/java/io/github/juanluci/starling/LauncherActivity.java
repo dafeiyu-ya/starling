@@ -68,7 +68,7 @@ public final class LauncherActivity extends Activity {
         } else if (file != null) {
             final AlertDialog copying =
                     new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                            .setMessage("Handing the file to Starling...")
+                            .setMessage(R.string.launcher_handing_file)
                             .setCancelable(false)
                             .show();
             receive(this, file, new Runnable() {
@@ -142,7 +142,7 @@ public final class LauncherActivity extends Activity {
         }
         // The game says why it starts again (the world's mods, the launcher...); else, generic.
         setContentView(new RestartView(this,
-                message != null && !message.isEmpty() ? message : "Starting Starling again…",
+                message != null && !message.isEmpty() ? message : getString(R.string.launcher_restarting),
                 restartLook(this)));
         View decor = getWindow().getDecorView();
         if (Build.VERSION.SDK_INT >= 30) {
@@ -195,6 +195,7 @@ public final class LauncherActivity extends Activity {
      */
     private static final class RestartView extends View {
         private final String message;
+        private final String subtitle;
         private final int[] look;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
@@ -203,6 +204,7 @@ public final class LauncherActivity extends Activity {
         RestartView(Context context, String message, int[] look) {
             super(context);
             this.message = message;
+            this.subtitle = context.getString(R.string.launcher_restart_subtitle);
             this.look = look;
         }
 
@@ -279,7 +281,7 @@ public final class LauncherActivity extends Activity {
             text("STARLING", cx * u, titleY * u, 24f * u,
                     Typeface.create("sans-serif-medium", Typeface.BOLD), textColor);
             float subY = titleY + 32f;
-            text("RUST EDITION  •  ANDROID LAUNCHER", cx * u, subY * u, 11.5f * u,
+            text(subtitle, cx * u, subY * u, 11.5f * u,
                     Typeface.create("sans-serif-medium", Typeface.NORMAL), alpha(muted, 0.9f));
             // Android is switching processes, so there is no percentage to report.
             float t = (SystemClock.uptimeMillis() - start) / 1000f;

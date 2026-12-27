@@ -190,7 +190,7 @@ public class StarlingActivity extends NativeActivity {
                 Uri uri = Uri.parse("content://" + getPackageName() + ".updates/diagnostics/" + name);
                 Intent send = new Intent(Intent.ACTION_SEND).setType("application/zip");
                 send.putExtra(Intent.EXTRA_STREAM, uri);
-                send.setClipData(ClipData.newRawUri("diagnostic report", uri));
+                send.setClipData(ClipData.newRawUri(getString(R.string.diagnostic_report_label), uri));
                 send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 try { startActivity(Intent.createChooser(send, null)); }
                 catch (ActivityNotFoundException e) { android.util.Log.w("starling", "No report sharing activity", e); }
@@ -578,9 +578,12 @@ public class StarlingActivity extends NativeActivity {
         });
     }
 
-    /** Android's permission for each of build.json's (native_mod_permissions.py), and its words. */
+    /** Android's permission for each of build.json's (native_mod_permissions.py), and its label. */
     private static final String[][] MOD_PERMISSION_NAMES = {
-        {"microphone", Manifest.permission.RECORD_AUDIO, "the microphone"},
+        {"microphone", Manifest.permission.RECORD_AUDIO},
+    };
+    private static final int[] MOD_PERMISSION_LABELS = {
+        R.string.mod_permission_microphone,
     };
 
     /** Asked once a run, on the first frame (firstFrame may come twice). */
@@ -601,7 +604,8 @@ public class StarlingActivity extends NativeActivity {
         Map<String, List<String>> wanted = NativeMods.permissions(modBuild);
         final List<String> missing = new ArrayList<>();
         StringBuilder said = new StringBuilder();
-        for (String[] known : MOD_PERMISSION_NAMES) {
+        for (int i = 0; i < MOD_PERMISSION_NAMES.length; i++) {
+            String[] known = MOD_PERMISSION_NAMES[i];
             List<String> mods = wanted.get(known[0]);
             if (mods == null || checkSelfPermission(known[1]) == PackageManager.PERMISSION_GRANTED) {
                 continue;
@@ -610,23 +614,24 @@ public class StarlingActivity extends NativeActivity {
             if (said.length() > 0) {
                 said.append('\n');
             }
-            said.append(modNames(mods)).append(mods.size() == 1 ? " wants " : " want ")
-                    .append(known[2]).append('.');
+            int template = mods.size() == 1
+                    ? R.string.mod_permission_request_single
+                    : R.string.mod_permission_request_multiple;
+            said.append(getString(template, modNames(mods), getString(MOD_PERMISSION_LABELS[i])));
         }
         if (missing.isEmpty()) {
             return;
         }
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("A native mod needs a permission")
-                .setMessage(said + "\n\nAndroid asks you next. You can change it later in the "
-                        + "app's settings.")
-                .setPositiveButton("Continue", new DialogInterface.OnClickListener() {
+                .setTitle(R.string.mod_permission_title)
+                .setMessage(getString(R.string.mod_permission_message, said.toString()))
+                .setPositiveButton(R.string.mod_permission_continue, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         requestPermissions(missing.toArray(new String[0]), MOD_PERMISSIONS);
                     }
                 })
-                .setNegativeButton("Not now", new DialogInterface.OnClickListener() {
+                .setNegativeButton(R.string.mod_permission_not_now, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         NativeMods.declinePermissions(modBuild);
@@ -653,7 +658,7 @@ public class StarlingActivity extends NativeActivity {
         final EditText address = new EditText(this);
         address.setSingleLine(true);
         address.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        address.setHint("https://example.com");
+        address.setHint(R.string.build_server_hint);
         address.setText(current);
         float dp = getResources().getDisplayMetrics().density;
         // The game's own look, not the system's white box; the keyboard leaves the warning in view.
@@ -672,7 +677,7 @@ public class StarlingActivity extends NativeActivity {
         frame.setPadding(side, 0, side, 0);
         frame.addView(address);
 
-        String warning = "WE TAKE NO RESPONSIBILITY FOR OTHER BUILD SERVERS";
+        String warning = getString(R.string.build_server_warning_heading);
         SpannableStringBuilder message = new SpannableStringBuilder(warning);
         message.setSpan(new ForegroundColorSpan(0xFFFF5252), 0, warning.length(),
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -680,15 +685,13 @@ public class StarlingActivity extends NativeActivity {
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         message.setSpan(new StyleSpan(Typeface.BOLD), 0, warning.length(),
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        message.append("\n\nThe game another server sends back runs inside Starling with full "
-                + "access, including your worlds and your signed-in account. Only use a server you "
-                + "run yourself or fully trust. Your native mods are the only files sent to it.");
+        message.append("\n\n").append(getString(R.string.build_server_warning_body));
 
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Build server")
+                .setTitle(R.string.build_server_title)
                 .setMessage(message)
                 .setView(frame)
-                .setPositiveButton("Use this server", new DialogInterface.OnClickListener() {
+                .setPositiveButton(R.string.build_server_use_this, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         String typed = address.getText().toString();
@@ -696,28 +699,30 @@ public class StarlingActivity extends NativeActivity {
                             NativeMods.chooseBuildServer(StarlingActivity.this, typed);
                         } else {
                             Toast.makeText(StarlingActivity.this,
-                                    "That is not an https:// address. Nothing changed.",
+                                    R.string.build_server_invalid_address,
                                     Toast.LENGTH_LONG).show();
                         }
                     }
                 })
-                .setNeutralButton("Use Starling's", new DialogInterface.OnClickListener() {
+                .setNeutralButton(R.string.build_server_use_default, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         NativeMods.chooseBuildServer(StarlingActivity.this, null);
                     }
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.build_server_cancel, null)
                 .show();
     }
 
     /** Mod ids as the player reads them: "voicechat" is Voicechat, two are "A and B". */
-    private static String modNames(List<String> ids) {
+    private String modNames(List<String> ids) {
+        String separator = getString(R.string.list_separator);
+        String lastSeparator = getString(R.string.list_last_separator);
         StringBuilder names = new StringBuilder();
         for (int i = 0; i < ids.size(); i++) {
             String id = ids.get(i);
             if (i > 0) {
-                names.append(i == ids.size() - 1 ? " and " : ", ");
+                names.append(i == ids.size() - 1 ? lastSeparator : separator);
             }
             names.append(id.isEmpty() ? id : Character.toUpperCase(id.charAt(0)) + id.substring(1));
         }

@@ -1845,7 +1845,7 @@ pub fn finish_and_exit() -> ! {
     if crate::ha_launcher::launcher_next() {
         let _ = call_restart(&sunrise_client::lang::get_or(
             "starling.restart.launcher",
-            "Opening the launcher…",
+            "正在打开启动器…",
         ));
     } else {
         with_activity(|env, activity| env.call_method(activity, "finish", "()V", &[]).map(drop));

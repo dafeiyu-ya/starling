@@ -144,7 +144,8 @@ impl Launcher {
             if let Err(error) = catalog.config.save(&home) {
                 log::warn!("Could not save graphics recovery choice: {error}");
             }
-            catalog.status = "Starling closed in the graphics driver last time. Using OpenGL ES; you can change Rendering mode in Settings.".into();
+            catalog.status =
+                "上次运行在图形驱动中异常关闭，已切换为 OpenGL ES；可在设置中更改渲染模式。".into();
         }
         crate::ha_launcher::configure_input_mode(catalog.config.input_host);
         crate::ha_launcher::client::ui_theme::set_ui_scale_percent(catalog.config.ui_scale_percent);
@@ -431,10 +432,8 @@ impl Launcher {
         // The online build's owner gate, as Sunrise's launcher gates Play: without a Microsoft
         // account that owns the game, Play opens the sign-in instead of the game.
         if !crate::accounts::has_owner() {
-            self.error = Some(
-                "Sign in with a Microsoft account that owns Minecraft: Java Edition to play."
-                    .into(),
-            );
+            self.error =
+                Some("请登录拥有 Minecraft: Java Edition 的 Microsoft 账号后再开始游戏。".into());
             self.login.refresh_status();
             self.login.providers = true;
             self.login.choosing = false;
@@ -650,10 +649,10 @@ impl ApplicationHandler for Launcher {
                     // app's own files, which the player can't reach otherwise.
                     let _ = crate::android::share_diagnostic(&name);
                     format!(
-                        "Saved {name} in Reports. Review the ZIP before sharing; nothing was uploaded."
+                        "已将 {name} 保存至报告目录。分享前请先检查 ZIP 内容；未自动上传任何数据。"
                     )
                 }
-                Err(error) => format!("Diagnostic export failed: {error}"),
+                Err(error) => format!("导出诊断报告失败：{error}"),
             };
         }
         crate::ha_launcher::platform::poll_gamepad_connections();
@@ -670,7 +669,7 @@ impl ApplicationHandler for Launcher {
             if let Err(error) = result {
                 let message = error.to_string();
                 if message.contains("Dns Failed") || message.contains("lookup address") {
-                    self.fail("Minecraft download interrupted: DNS could not resolve the download host. Check your connection, VPN or Private DNS, then retry Download. Completed files are kept.");
+                    self.fail("Minecraft 下载中断：DNS 无法解析下载服务器地址。请检查网络、VPN 或私人 DNS 后重试下载，已下载的文件已保留。");
                 } else {
                     self.fail(error);
                 }
@@ -707,7 +706,7 @@ impl ApplicationHandler for Launcher {
             }
         }
         for result in crate::ha_launcher::gallery::poll() {
-            self.catalog.status = result.unwrap_or_else(|e| format!("File export failed: {e}"));
+            self.catalog.status = result.unwrap_or_else(|e| format!("文件导出失败：{e}"));
         }
         if self.login.poll() {
             self.refresh_wardrobe_account();

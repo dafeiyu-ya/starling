@@ -168,12 +168,12 @@ pub mod client {
             ];
             pub fn label(self) -> &'static str {
                 match self {
-                    Self::Metadata => "Checking Minecraft version",
-                    Self::Download => "Downloading game resources and sound",
-                    Self::Extract => "Unpacking verified files",
-                    Self::WorldData => "Preparing worlds and registries",
-                    Self::Controls => "Downloading touch controls",
-                    Self::Finalize => "Finishing installation",
+                    Self::Metadata => "正在检查 Minecraft 版本",
+                    Self::Download => "正在下载游戏资源与音频",
+                    Self::Extract => "正在解压已校验文件",
+                    Self::WorldData => "正在准备世界与注册表数据",
+                    Self::Controls => "正在下载触控布局资源",
+                    Self::Finalize => "正在完成安装",
                 }
             }
         }
@@ -316,16 +316,15 @@ pub fn acknowledge_play(private: &Path) {
 /// (`StarlingActivity.restart`).
 pub fn play(installed: bool) -> Result<(), String> {
     let marker = sunrise_client::logging::private_home().join(PLAY);
-    std::fs::write(&marker, b"")
-        .map_err(|error| format!("Could not save the launch request. {error}"))?;
+    std::fs::write(&marker, b"").map_err(|error| format!("无法保存启动请求：{error}"))?;
     let message = if installed {
-        sunrise_client::lang::get_or("starling.restart.play", "Starting Starling…")
+        sunrise_client::lang::get_or("starling.restart.play", "正在启动 Starling…")
     } else {
-        sunrise_client::lang::get_or("starling.restart.setup", "Opening setup…")
+        sunrise_client::lang::get_or("starling.restart.setup", "正在打开安装引导…")
     };
     if !crate::android::call_restart(&message) {
         let _ = std::fs::remove_file(marker);
-        return Err("Android could not start Starling. Try again.".into());
+        return Err("Android 无法启动 Starling，请重试。".into());
     }
     Ok(())
 }
@@ -395,7 +394,7 @@ pub fn run(app: AndroidApp, home: PathBuf) {
     // The launcher's process never reaches the game's entry, which loads the language: an account
     // error showed its key (#1464). English, as the launcher's own text is.
     sunrise_game_data::lang::install_crate_files(sunrise_hooks::lang::engine::all());
-    sunrise_game_data::lang::set(sunrise_game_data::lang::Language::load(&[], "en_us"));
+    sunrise_game_data::lang::set(sunrise_game_data::lang::Language::load(&[], "zh_cn"));
     APP.with(|slot| *slot.borrow_mut() = Some(app.clone()));
     let mut launcher = launcher::Launcher::new(home);
     let result = EventLoop::builder()

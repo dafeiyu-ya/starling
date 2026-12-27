@@ -70,9 +70,9 @@ pub enum RendererMode {
 impl RendererMode {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Vulkan => "Vulkan / GPU batching",
-            Self::OpenGl => "OpenGL ES / experimental",
-            Self::VulkanCompatibility => "Vulkan / compatibility",
+            Self::Vulkan => "Vulkan / GPU 批处理",
+            Self::OpenGl => "OpenGL ES / 实验性",
+            Self::VulkanCompatibility => "Vulkan / 兼容模式",
         }
     }
 }
@@ -200,11 +200,11 @@ impl Orientation {
     ];
     pub fn label(self) -> &'static str {
         match self {
-            Self::Landscape => "Landscape (sensor)",
-            Self::Portrait => "Portrait (sensor)",
-            Self::ReverseLandscape => "Landscape (reversed)",
-            Self::ReversePortrait => "Portrait (reversed)",
-            Self::Auto => "Automatic rotation",
+            Self::Landscape => "横屏（传感器）",
+            Self::Portrait => "竖屏（传感器）",
+            Self::ReverseLandscape => "反向横屏",
+            Self::ReversePortrait => "反向竖屏",
+            Self::Auto => "自动旋转",
         }
     }
     pub fn android_value(self) -> i32 {
@@ -327,15 +327,15 @@ impl Config {
         let d = doy - (153 * mp + 2) / 5 + 1;
         let m = if mp < 10 { mp + 3 } else { mp - 9 };
         let year = if m <= 2 { y + 1 } else { y };
-        self.last_name_changed = format!("{year:04}-{m:02}-{d:02} at {hh:02}:{mm:02} UTC");
+        self.last_name_changed = format!("{year:04}-{m:02}-{d:02} {hh:02}:{mm:02} UTC");
     }
     pub fn ui_scale_label(&self) -> &'static str {
         match self.ui_scale_percent {
-            85 => "85% (Compact)",
-            100 => "100% (Default DPI)",
-            115 => "115% (Large)",
-            130 => "130% (Extra Large)",
-            _ => "Auto (Phone DPI)",
+            85 => "85%（紧凑）",
+            100 => "100%（默认 DPI）",
+            115 => "115%（大号）",
+            130 => "130%（超大）",
+            _ => "自动（匹配屏幕 DPI）",
         }
     }
     /// The rendering mode chosen in the launcher, as the instance's graphics API: OpenGL ES, or
@@ -446,13 +446,13 @@ impl Page {
     ];
     pub fn name(self) -> &'static str {
         match self {
-            Self::Play => "Play",
-            Self::Mods => "Mods",
-            Self::Packs => "Resource Pack",
-            Self::Shaders => "Shaders",
-            Self::Installed => "Installed",
-            Self::Settings => "Settings",
-            Self::Skins => "Skins",
+            Self::Play => "开始游戏",
+            Self::Mods => "模组",
+            Self::Packs => "资源包",
+            Self::Shaders => "光影包",
+            Self::Installed => "已安装",
+            Self::Settings => "设置",
+            Self::Skins => "皮肤",
         }
     }
     pub fn is_catalog(self) -> bool {
@@ -478,14 +478,14 @@ pub enum SettingsCategory {
 impl SettingsCategory {
     pub fn title(self) -> &'static str {
         match self {
-            Self::Overview => "Settings",
-            Self::Video => "Video Settings",
-            Self::Launcher => "Launcher Settings",
-            Self::Theme => "Theme Customization",
-            Self::Controls => "Controls & HUD Layout",
-            Self::Experimental => "Experimental Stuff",
-            Self::Diagnostics => "Diagnostics & Logs",
-            Self::Account => "Account",
+            Self::Overview => "设置",
+            Self::Video => "画面设置",
+            Self::Launcher => "启动器设置",
+            Self::Theme => "主题自定义",
+            Self::Controls => "操控与 HUD 布局",
+            Self::Experimental => "实验性功能",
+            Self::Diagnostics => "诊断与日志",
+            Self::Account => "账号",
         }
     }
 }
@@ -550,7 +550,7 @@ impl TransferTracker {
         }
         let s = self.speed_mib_s.max(0.0);
         if s < 0.05 {
-            "Calculating...".into()
+            "正在计算...".into()
         } else if s < 1.0 {
             format!("{:.0} KiB/s", s * 1024.0)
         } else {
@@ -559,21 +559,21 @@ impl TransferTracker {
     }
     pub fn eta_label(&self, done_mib: f64, total_mib: f64) -> String {
         if self.paused {
-            return "Paused".into();
+            return "已暂停".into();
         }
         let rem = (total_mib - done_mib).max(0.0);
         if rem <= 0.05 {
-            return "ETA <1s".into();
+            return "预计剩余 <1 秒".into();
         }
         let speed = self.speed_mib_s;
         if speed <= 0.05 {
-            return "ETA --".into();
+            return "预计剩余 --".into();
         }
         let secs = (rem / speed).ceil() as u64;
         if secs >= 60 {
-            format!("ETA {}m {:02}s", secs / 60, secs % 60)
+            format!("预计剩余 {} 分 {:02} 秒", secs / 60, secs % 60)
         } else {
-            format!("ETA {secs}s")
+            format!("预计剩余 {secs} 秒")
         }
     }
 }
@@ -632,10 +632,10 @@ impl InstalledFilter {
     pub const ALL: [Self; 4] = [Self::All, Self::Mods, Self::Packs, Self::Shaders];
     pub fn label(self) -> &'static str {
         match self {
-            Self::All => "All",
-            Self::Mods => "Mods",
-            Self::Packs => "Resource Packs",
-            Self::Shaders => "Shaders",
+            Self::All => "全部",
+            Self::Mods => "模组",
+            Self::Packs => "资源包",
+            Self::Shaders => "光影包",
         }
     }
     pub fn matches(self, kind: crate::ha_launcher::client::content_files::Kind) -> bool {
@@ -660,10 +660,10 @@ pub enum InstalledSort {
 impl InstalledSort {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Name => "Sort: Name",
-            Self::Type => "Sort: Type",
-            Self::Size => "Sort: Size",
-            Self::Status => "Sort: Status",
+            Self::Name => "排序：名称",
+            Self::Type => "排序：类型",
+            Self::Size => "排序：大小",
+            Self::Status => "排序：状态",
         }
     }
     pub fn next(self) -> Self {
@@ -911,20 +911,20 @@ impl Catalog {
                 };
                 let size_bytes = entry.metadata().map(|m| m.len()).unwrap_or(0);
                 let badge = match kind {
-                    crate::ha_launcher::client::content_files::Kind::Mods => "MOD",
-                    crate::ha_launcher::client::content_files::Kind::Packs => "PACK",
-                    crate::ha_launcher::client::content_files::Kind::Shaders => "SHADER",
+                    crate::ha_launcher::client::content_files::Kind::Mods => "模组",
+                    crate::ha_launcher::client::content_files::Kind::Packs => "资源包",
+                    crate::ha_launcher::client::content_files::Kind::Shaders => "光影包",
                 };
                 let ext_tag = if name.ends_with(".smod") {
-                    "Sunrise Mod (.smod)"
+                    "Sunrise 模组 (.smod)"
                 } else if name.ends_with(".jar") {
-                    "Java Mod (.jar)"
+                    "Java 模组 (.jar)"
                 } else if name.ends_with(".sshader") {
-                    "Sunrise Shader (.sshader)"
+                    "Sunrise 光影包 (.sshader)"
                 } else if kind == crate::ha_launcher::client::content_files::Kind::Shaders {
-                    "Shader Pack (.zip)"
+                    "光影包 (.zip)"
                 } else {
-                    "Resource Pack (.zip)"
+                    "资源包 (.zip)"
                 };
                 let subtitle = format!("{ext_tag}  •  {}  •  {name}", format_file_size(size_bytes));
                 let clean_title = name
@@ -972,7 +972,7 @@ impl Catalog {
             );
             let size_bytes = std::fs::metadata(&full_path).map(|m| m.len()).unwrap_or(0);
             let subtitle = format!(
-                "Mod Package ({})  •  {}  •  {}",
+                "模组包 ({})  •  {}  •  {}",
                 e.number,
                 format_file_size(size_bytes),
                 file_name
@@ -983,7 +983,7 @@ impl Catalog {
                 title: format!("{} ({})", e.title, e.version),
                 enabled: on.enabled.contains(&mod_id) && !on.disabled.contains(&mod_id),
                 size_bytes,
-                badge: "MOD",
+                badge: "模组",
                 subtitle,
                 mod_id,
             });
@@ -1018,9 +1018,9 @@ impl Catalog {
                 let mod_id = package_mod_id(&entry.path(), &name);
                 let size_bytes = entry.metadata().map(|m| m.len()).unwrap_or(0);
                 let format = if name.ends_with(".hnmod") {
-                    "Sunrise Native Mod (.hnmod)"
+                    "Sunrise 原生模组 (.hnmod)"
                 } else {
-                    "Sunrise Native Mod (.smod)"
+                    "Sunrise 原生模组 (.smod)"
                 };
                 self.local.push(LocalItem {
                     kind: crate::ha_launcher::client::content_files::Kind::Mods,
@@ -1028,7 +1028,7 @@ impl Catalog {
                     title: mod_id.clone(),
                     enabled: on.enabled.contains(&mod_id) && !on.disabled.contains(&mod_id),
                     size_bytes,
-                    badge: "MOD",
+                    badge: "模组",
                     subtitle: format!("{format}  •  {}  •  {name}", format_file_size(size_bytes)),
                     mod_id,
                 });
@@ -1045,8 +1045,8 @@ impl Catalog {
                         title: b_title.to_owned(),
                         enabled: true,
                         size_bytes: 0,
-                        badge: "MOD",
-                        subtitle: format!("Built-in Sunrise Mod  •  {b_desc}  •  {b_id}"),
+                        badge: "模组",
+                        subtitle: format!("内置 Sunrise 模组  •  {b_desc}  •  {b_id}"),
                         mod_id: b_id.to_owned(),
                     });
                 }
@@ -1153,14 +1153,14 @@ impl Catalog {
 
     pub fn fm_copy_or_cut(&mut self, home: &Path, is_cut: bool) {
         if self.fm_selected.is_empty() {
-            self.status = "Select one or more files or folders first.".into();
+            self.status = "请先选择一个或多个文件或文件夹。".into();
             return;
         }
         let game = self.config.game_home(home);
         let mut paths = Vec::new();
         for rel in &self.fm_selected {
             if is_cut && crate::ha_launcher::document_store::is_protected_root_folder(rel) {
-                self.status = format!("Built-in root folder '{rel}' cannot be moved.");
+                self.status = format!("内置根目录“{rel}”不可移动。");
                 return;
             }
             match crate::ha_launcher::document_store::resolve_fm_path(home, &game, rel) {
@@ -1174,14 +1174,14 @@ impl Catalog {
         let count = paths.len();
         self.fm_clipboard = Some((paths, is_cut));
         self.status = format!(
-            "{} {count} item(s) to clipboard. Open destination folder and tap Paste.",
-            if is_cut { "Cut" } else { "Copied" }
+            "已{} {count} 个项目到剪贴板。请打开目标文件夹并点击粘贴。",
+            if is_cut { "剪切" } else { "复制" }
         );
     }
 
     pub fn fm_paste_here(&mut self, home: &Path) {
         let Some((sources, is_cut)) = self.fm_clipboard.clone() else {
-            self.status = "Clipboard is empty.".into();
+            self.status = "剪贴板为空。".into();
             return;
         };
         let game = self.config.game_home(home);
@@ -1198,8 +1198,8 @@ impl Catalog {
                 }
                 self.fm_selected.clear();
                 self.status = format!(
-                    "{} {count} item(s) into '/{}'.",
-                    if is_cut { "Moved" } else { "Pasted" },
+                    "已将 {count} 个项目{}到“/{}”。",
+                    if is_cut { "移动" } else { "粘贴" },
                     self.fm_current_dir
                 );
                 self.refresh(home);
@@ -1218,7 +1218,7 @@ impl Catalog {
         match crate::ha_launcher::document_store::fm_delete(home, &game, &paths) {
             Ok(count) => {
                 self.fm_selected.clear();
-                self.status = format!("Deleted {count} item(s).");
+                self.status = format!("已删除 {count} 个项目。");
                 self.refresh(home);
             }
             Err(e) => {
@@ -1239,7 +1239,7 @@ impl Catalog {
                 self.editing = None;
                 self.fm_selected.clear();
                 crate::ha_launcher::platform::hide();
-                self.status = format!("Renamed to '{new_name}'.");
+                self.status = format!("已重命名为“{new_name}”。");
                 self.refresh(home);
             }
             Err(e) => {
@@ -1264,7 +1264,7 @@ impl Catalog {
                 self.fm_modal = None;
                 self.editing = None;
                 crate::ha_launcher::platform::hide();
-                self.status = format!("Created folder '{folder_name}'.");
+                self.status = format!("已创建文件夹“{folder_name}”。");
                 self.refresh(home);
             }
             Err(e) => {
@@ -1299,11 +1299,11 @@ impl Catalog {
         self.worker = None;
         self.downloading = None;
         self.downloading_title.clear();
-        self.status = "Download cancelled.".into();
+        self.status = "下载已取消。".into();
     }
     pub fn download_label(&self, project: &Project) -> Option<String> {
         if native_unsupported(project) {
-            return Some("Unsupported".into());
+            return Some("不支持".into());
         }
         if self
             .downloading
@@ -1333,7 +1333,7 @@ impl Catalog {
                             || item.file == format!("sunrise-native-mods/{}.hnmod", project.id))
                 }))
         {
-            return Some("Installed".into());
+            return Some("已安装".into());
         }
         None
     }
@@ -1343,9 +1343,9 @@ impl Catalog {
             .as_ref()
             .is_some_and(|(source, id)| *source == project.source && *id == project.id)
         {
-            "Retry"
+            "重试"
         } else {
-            "Install"
+            "安装"
         }
     }
     fn job(&mut self, status: &str, job: impl FnOnce() -> Result<Reply, String> + Send + 'static) {
@@ -1433,7 +1433,7 @@ impl Catalog {
         }
         let reply = self.worker.as_ref().and_then(|rx| match rx.try_recv() {
             Ok(v) => Some(v),
-            Err(mpsc::TryRecvError::Disconnected) => Some(Err("Launcher worker stopped".into())),
+            Err(mpsc::TryRecvError::Disconnected) => Some(Err("启动器后台任务已停止".into())),
             Err(_) => None,
         });
         if let Some(reply) = reply {
@@ -1460,7 +1460,7 @@ impl Catalog {
             .as_ref()
             .and_then(|rx| match rx.try_recv() {
                 Ok(v) => Some(v),
-                Err(mpsc::TryRecvError::Disconnected) => Some(Err("Search worker stopped".into())),
+                Err(mpsc::TryRecvError::Disconnected) => Some(Err("搜索后台任务已停止".into())),
                 Err(_) => None,
             });
         if let Some(result) = result {
@@ -1694,7 +1694,7 @@ impl Catalog {
                     && let Ok((w, h, rgba)) = crate::ha_launcher::client::hud::decode(&path)
                 {
                     let label = if img.title.trim().is_empty() {
-                        format!("Screenshot {}", idx + 1)
+                        format!("截图 {}", idx + 1)
                     } else {
                         img.title
                     };
@@ -1723,7 +1723,7 @@ impl Catalog {
                 self.import_native(home);
             } else {
                 self.results.clear();
-                self.status = "Press Import .smod to download this HTTPS link".into();
+                self.status = "点击“导入 .smod”以下载此 HTTPS 链接".into();
             }
             return;
         }
@@ -1742,7 +1742,7 @@ impl Catalog {
             self.fetch_icons(home);
         } else {
             self.results.clear();
-            self.status = "Searching... You can switch tabs while results load.".into();
+            self.status = "正在搜索... 加载期间可切换标签页。".into();
         }
         self.start_search();
     }
@@ -1751,15 +1751,11 @@ impl Catalog {
             && items.is_empty()
             && self.config.shader_source == crate::ha_launcher::shader_catalog::Origin::Sunrise
         {
-            "No Sunrise shader packs match this search. Try another query or import a .sshader."
-                .into()
+            "未找到匹配的 Sunrise 光影包。请尝试其他关键词或导入 .sshader 文件。".into()
         } else if self.page == Page::Mods {
-            format!(
-                "{} mods available - select Install to download",
-                items.len()
-            )
+            format!("共 {} 个可用模组 - 点击“安装”以下载", items.len())
         } else {
-            format!("{} results - select Install to download", items.len())
+            format!("共 {} 条结果 - 点击“安装”以下载", items.len())
         };
         self.results = items;
     }
@@ -1815,64 +1811,67 @@ impl Catalog {
         let url = self.query.trim().to_owned();
         let game = self.config.game_home(home);
         self.downloading = Some((browser::SourceId::Sunrise, "https-import".into()));
-        self.downloading_title = "Custom .smod Package".into();
+        self.downloading_title = "自定义 .smod 模组包".into();
         self.downloading_size_mib = 2.4;
         self.paused.store(false, Ordering::Relaxed);
         self.cancelled.store(false, Ordering::Relaxed);
         *self.progress.lock().unwrap_or_else(|e| e.into_inner()) = 0.15;
         let progress = self.progress.clone();
-        self.job("Downloading sandboxed .smod over HTTPS...", move || {
-            use std::io::Read;
-            let mut bytes = Vec::new();
-            ureq::AgentBuilder::new()
-                .https_only(true)
-                .timeout_connect(std::time::Duration::from_secs(20))
-                .timeout_read(std::time::Duration::from_secs(90))
-                .build()
-                .get(&url)
-                .call()
-                .map_err(|e| e.to_string())?
-                .into_reader()
-                .take(32 * 1024 * 1024 + 1)
-                .read_to_end(&mut bytes)
-                .map_err(|e| e.to_string())?;
-            if bytes.len() > 32 * 1024 * 1024 {
-                return Err("Sunrise mod exceeds 32 MiB".into());
-            }
-            *progress.lock().unwrap_or_else(|e| e.into_inner()) = 0.85;
-            let dir = game.join("sunrise-mods");
-            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-            let stage = dir.join("import.partial");
-            std::fs::write(&stage, bytes).map_err(|e| e.to_string())?;
-            let result = (|| {
-                let package = sunrise_mod_package::Package::read(&stage)?;
-                // Starling: a package with native code waits in `sunrise-native-mods/` for the
-                // game's Compile, which never looked for it in `sunrise-mods/`.
-                let folder = if package.is_native() {
-                    let native = game.join(sunrise_mod_package::mod_list::NATIVE_DIR);
-                    std::fs::create_dir_all(&native).map_err(|e| e.to_string())?;
-                    native
-                } else {
-                    dir.clone()
-                };
-                let destination = folder.join(format!("{}.smod", package.manifest.id));
-                if destination.exists() {
-                    std::fs::copy(&destination, destination.with_extension("smod.previous"))
-                        .map_err(|e| e.to_string())?;
+        self.job(
+            "正在通过 HTTPS 下载沙盒 .smod 模组...",
+            move || {
+                use std::io::Read;
+                let mut bytes = Vec::new();
+                ureq::AgentBuilder::new()
+                    .https_only(true)
+                    .timeout_connect(std::time::Duration::from_secs(20))
+                    .timeout_read(std::time::Duration::from_secs(90))
+                    .build()
+                    .get(&url)
+                    .call()
+                    .map_err(|e| e.to_string())?
+                    .into_reader()
+                    .take(32 * 1024 * 1024 + 1)
+                    .read_to_end(&mut bytes)
+                    .map_err(|e| e.to_string())?;
+                if bytes.len() > 32 * 1024 * 1024 {
+                    return Err("Sunrise 模组大小超过 32 MiB".into());
                 }
-                std::fs::rename(&stage, destination).map_err(|e| e.to_string())?;
-                *progress.lock().unwrap_or_else(|e| e.into_inner()) = 1.0;
-                Ok(Reply::Done(
-                    format!(
-                        "Installed {}. Enable it in Installed after reviewing its capabilities in game Mods.",
-                        package.manifest.name
-                    ),
-                    crate::ha_launcher::client::content_files::Kind::Mods,
-                ))
-            })();
-            let _ = std::fs::remove_file(stage);
-            result
-        });
+                *progress.lock().unwrap_or_else(|e| e.into_inner()) = 0.85;
+                let dir = game.join("sunrise-mods");
+                std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+                let stage = dir.join("import.partial");
+                std::fs::write(&stage, bytes).map_err(|e| e.to_string())?;
+                let result = (|| {
+                    let package = sunrise_mod_package::Package::read(&stage)?;
+                    // Starling: a package with native code waits in `sunrise-native-mods/` for the
+                    // game's Compile, which never looked for it in `sunrise-mods/`.
+                    let folder = if package.is_native() {
+                        let native = game.join(sunrise_mod_package::mod_list::NATIVE_DIR);
+                        std::fs::create_dir_all(&native).map_err(|e| e.to_string())?;
+                        native
+                    } else {
+                        dir.clone()
+                    };
+                    let destination = folder.join(format!("{}.smod", package.manifest.id));
+                    if destination.exists() {
+                        std::fs::copy(&destination, destination.with_extension("smod.previous"))
+                            .map_err(|e| e.to_string())?;
+                    }
+                    std::fs::rename(&stage, destination).map_err(|e| e.to_string())?;
+                    *progress.lock().unwrap_or_else(|e| e.into_inner()) = 1.0;
+                    Ok(Reply::Done(
+                        format!(
+                            "已安装 {}。请在游戏内“模组”页面查看其权限后，于“已安装”中启用。",
+                            package.manifest.name
+                        ),
+                        crate::ha_launcher::client::content_files::Kind::Mods,
+                    ))
+                })();
+                let _ = std::fs::remove_file(stage);
+                result
+            },
+        );
     }
     pub fn install(&mut self, home: &Path, index: usize) {
         let Some(project) = self.results.get(index).cloned() else {
@@ -1880,7 +1879,7 @@ impl Catalog {
         };
 
         if native_unsupported(&project) {
-            self.status = "Native .hnmod mods are temporarily unsupported on Android. Built-in mods remain available.".into();
+            self.status = "Android 暂不支持原生 .hnmod 模组，内置模组仍可正常使用。".into();
             return;
         }
         if self.busy() || self.download_label(&project).is_some() {
@@ -1908,10 +1907,10 @@ impl Catalog {
         let paused = self.paused.clone();
         let cancelled = self.cancelled.clone();
         let status = match (project.kind, project.source) {
-            (Kind::Shader, browser::SourceId::Modrinth) => "Downloading shader pack ZIP...",
-            (Kind::Mod, browser::SourceId::Modrinth) => "Downloading and porting Modrinth mod...",
-            (Kind::Mod, _) => "Downloading Sunrise mod package...",
-            _ => "Checking compatibility and downloading...",
+            (Kind::Shader, browser::SourceId::Modrinth) => "正在下载光影包 ZIP...",
+            (Kind::Mod, browser::SourceId::Modrinth) => "正在下载并转换 Modrinth 模组...",
+            (Kind::Mod, _) => "正在下载 Sunrise 模组包...",
+            _ => "正在检查兼容性并下载...",
         };
         self.job(status, move || {
             std::fs::create_dir_all(&game).map_err(|e| e.to_string())?;
@@ -1926,7 +1925,7 @@ impl Catalog {
                     *progress.lock().unwrap_or_else(|e| e.into_inner()) = p.clamp(0.0, 1.0);
                 }
             };
-            let source = browser::source(project.source).ok_or("Unsupported download source")?;
+            let source = browser::source(project.source).ok_or("不支持的下载源")?;
             // A native mod waits in `sunrise-native-mods/` for the game's Compile.
             let mut native = false;
             let count = if project.kind == Kind::Shader
@@ -1959,16 +1958,15 @@ impl Catalog {
                 }
             };
             if cancelled.load(Ordering::Relaxed) {
-                return Err("Download cancelled".into());
+                return Err("下载已取消".into());
             }
             Ok(Reply::Done(
                 if native {
                     format!(
-                        "Installed {count} item(s). In the game, Options > Mods > Compile plays \
-                         the native mod."
+                        "已安装 {count} 个项目。进入游戏后，前往“选项 > 模组 > 编译”即可使用原生模组。"
                     )
                 } else {
-                    format!("Installed {count} item(s). Open Play to load this profile.")
+                    format!("已安装 {count} 个项目。前往“开始游戏”以加载此实例。")
                 },
                 match project.kind {
                     Kind::Mod => crate::ha_launcher::client::content_files::Kind::Mods,
@@ -1988,7 +1986,7 @@ impl Catalog {
         match item.kind {
             crate::ha_launcher::client::content_files::Kind::Mods => {
                 if !cfg!(target_pointer_width = "64") {
-                    self.status = "Sandboxed code mods require a 64-bit APK".into();
+                    self.status = "沙盒代码模组需要 64 位 APK".into();
                     return;
                 }
                 let mut on = crate::ha_launcher::client::mod_list::ModList::load(&game);
@@ -2001,8 +1999,8 @@ impl Catalog {
                         on.enabled.insert(bid.to_owned());
                     }
                     self.status = match on.save(&game) {
-                        Ok(()) => "Selection saved for the next game launch".into(),
-                        Err(e) => format!("Could not save the selection: {e}"),
+                        Ok(()) => "选择已保存，将在下次启动游戏时生效".into(),
+                        Err(e) => format!("无法保存选择：{e}"),
                     };
                     self.refresh(home);
                     return;
@@ -2017,7 +2015,7 @@ impl Catalog {
                     on.enabled.insert(id.to_owned());
                 }
                 if let Err(e) = on.save(&game) {
-                    self.status = format!("Could not save the selection: {e}");
+                    self.status = format!("无法保存选择：{e}");
                     return;
                 }
             }
@@ -2039,7 +2037,7 @@ impl Catalog {
                 settings.save(&path);
             }
         }
-        self.status = "Selection saved for the next game launch".into();
+        self.status = "选择已保存，将在下次启动游戏时生效".into();
         self.refresh(home);
     }
     pub fn remove_local(&mut self, home: &Path) {
@@ -2061,7 +2059,7 @@ impl Catalog {
                 let target = game.join(&item.file);
                 let meta = std::fs::symlink_metadata(&target).map_err(|e| e.to_string())?;
                 if meta.file_type().is_symlink() {
-                    return Err("Refusing a redirected content path".into());
+                    return Err("拒绝访问被重定向的内容路径".into());
                 }
                 if meta.is_dir() {
                     std::fs::remove_dir_all(&target).map_err(|e| e.to_string())?;
@@ -2087,7 +2085,7 @@ impl Catalog {
                 return Ok(());
             }
             if !crate::ha_launcher::client::content_files::plain_name(&item.file) {
-                return Err("Invalid content filename".into());
+                return Err("无效的内容文件名".into());
             }
             let dir = game.join(item.kind.folder());
             if std::fs::symlink_metadata(&dir)
@@ -2095,14 +2093,12 @@ impl Catalog {
                 .file_type()
                 .is_symlink()
             {
-                return Err("Refusing a redirected content directory".into());
+                return Err("拒绝访问被重定向的内容目录".into());
             }
             let target = dir.join(&item.file);
             let meta = std::fs::symlink_metadata(&target).map_err(|e| e.to_string())?;
             if !meta.is_file() || meta.file_type().is_symlink() {
-                return Err(
-                    "Only an explicitly selected regular add-on file can be removed".into(),
-                );
+                return Err("仅可移除明确选中的常规附加组件文件".into());
             }
             std::fs::remove_file(target).map_err(|e| e.to_string())?;
             let relative = format!("{}/{}", item.kind.folder(), item.file);
@@ -2136,7 +2132,7 @@ impl Catalog {
             Ok(())
         })();
         self.status = match result {
-            Ok(()) => format!("Removed {}", item.title),
+            Ok(()) => format!("已移除 {}", item.title),
             Err(e) => e,
         };
         self.refresh(home);
@@ -2231,8 +2227,7 @@ impl Catalog {
                         self.editing = Some("profile_desc");
                         let _ = self.config.save(home);
                         crate::ha_launcher::platform::show(&self.config.custom_profile_desc);
-                        self.status =
-                            "Step 2/2: Edit preset description and press Enter to save.".into();
+                        self.status = "第 2/2 步：编辑预设描述并按回车保存。".into();
                         return;
                     }
                     let game_home = self.config.game_home(home);
@@ -2246,7 +2241,7 @@ impl Catalog {
                     touch.active_profile = clean.clone();
                     let _ = touch.save_profile(&game_home, &clean);
                     self.status =
-                        format!("Saved controls as '{clean}' in controlmap/{clean}.json.");
+                        format!("已将操控配置保存为“{clean}”（controlmap/{clean}.json）。");
                 } else if self.editing == Some("profile_desc") {
                     let game_home = self.config.game_home(home);
                     let mut touch = crate::ha_launcher::client::touch::Settings::load_from(
@@ -2261,19 +2256,19 @@ impl Catalog {
                         touch.preset_description = desc;
                         let _ = touch.save_replace_preset(&game_home);
                         self.status = format!(
-                            "Updated {} preset '{}'.",
+                            "已更新 {} 预设“{}”。",
                             touch.control_style.label(),
                             touch.preset_name
                         );
                     } else {
                         let final_name = if name.is_empty() {
-                            format!("{} Copy", touch.preset_name)
+                            format!("{} 副本", touch.preset_name)
                         } else {
                             name
                         };
                         let _ = touch.save_new_preset(&game_home, &final_name, &desc);
                         self.status = format!(
-                            "Saved new {} preset '{}' (controls/{}/{}.json).",
+                            "已保存新的 {} 预设“{}”（controls/{}/{}.json）。",
                             touch.control_style.label(),
                             touch.preset_name,
                             touch.control_style.storage_subdir(),
@@ -2287,7 +2282,7 @@ impl Catalog {
                     crate::ha_launcher::client::ui_theme::set_active_theme(
                         self.config.theme.resolve(),
                     );
-                    self.status = "Custom theme color applied and saved.".into();
+                    self.status = "自定义主题配色已应用并保存。".into();
                 } else {
                     crate::ha_launcher::client::ui_theme::set_active_theme(
                         self.config.theme.resolve(),
@@ -2313,12 +2308,12 @@ fn install_modrinth_jar_fallback(
     let versions = source.versions(project)?;
     let version = browser::pick(Kind::Mod, &versions, true)
         .or_else(|| versions.iter().find(|v| v.file().is_some()))
-        .ok_or_else(|| format!("{} has no downloadable mod version.", project.title))?;
+        .ok_or_else(|| format!("{} 没有可下载的模组版本。", project.title))?;
     let file = version
         .file()
-        .ok_or_else(|| format!("{} has no primary file.", project.title))?;
+        .ok_or_else(|| format!("{} 没有主文件。", project.title))?;
     let staging = home.join("mod-browser/downloads");
-    let title = format!("Downloading {} {}", project.title, version.number);
+    let title = format!("正在下载 {} {}", project.title, version.number);
     let downloaded = source.fetch(file, &staging, &|f| progress(&title, f))?;
     let slug: String = project
         .slug
@@ -2360,12 +2355,12 @@ fn install_modrinth_jar_fallback(
         checksum: format!("{algo}:{hash}"),
         page: project.page.clone(),
         dependency: false,
-        verdict: Some("Downloaded".into()),
+        verdict: Some("已下载".into()),
         skipped: Vec::new(),
         namespaces: vec![slug],
     });
     installed.save(home)?;
-    progress(&format!("Installed {}", project.title), 1.0);
+    progress(&format!("已安装 {}", project.title), 1.0);
     Ok(1)
 }
 

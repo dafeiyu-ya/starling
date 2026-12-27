@@ -17,7 +17,7 @@ const CONFIG_FILES: &[&str] = &[
     "sunrise-keypad.json",
 ];
 fn invalid() -> io::Error {
-    io::Error::new(ErrorKind::InvalidInput, "Invalid Sunrise document")
+    io::Error::new(ErrorKind::InvalidInput, "无效的 Sunrise 文档")
 }
 fn component(name: &str) -> io::Result<()> {
     if name.is_empty()
@@ -124,14 +124,14 @@ pub const PROTECTED_SYSTEM_NAMES: &[&str] = &[
 ];
 
 pub const FM_ROOT_DIRS: &[(&str, &str)] = &[
-    ("", "Root"),
-    ("saves", "Worlds"),
-    ("sunrise-mods", "Mods"),
-    ("resourcepacks", "Packs"),
-    ("shaderpacks", "Shaders"),
-    ("controls", "Controls"),
-    ("screenshots", "Shots"),
-    ("performance", "Reports"),
+    ("", "根目录"),
+    ("saves", "存档"),
+    ("sunrise-mods", "模组"),
+    ("resourcepacks", "资源包"),
+    ("shaderpacks", "光影包"),
+    ("controls", "操控"),
+    ("screenshots", "截图"),
+    ("performance", "报告"),
 ];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -181,24 +181,24 @@ pub fn is_protected_root_folder(rel_path: &str) -> bool {
 pub fn validate_entry_name(name: &str) -> Result<(), String> {
     let trimmed = name.trim();
     if trimmed.is_empty() {
-        return Err("Name cannot be empty.".into());
+        return Err("名称不能为空。".into());
     }
     if trimmed == "." || trimmed == ".." || trimmed.contains("..") {
-        return Err("Path traversal ('..') is not allowed.".into());
+        return Err("不允许包含路径跳转（“..”）。".into());
     }
     if trimmed.starts_with('.') {
-        return Err("Hidden or system names starting with '.' are not allowed.".into());
+        return Err("不允许使用以“.”开头的隐藏或系统名称。".into());
     }
     if trimmed.len() > 200 {
-        return Err("Name is too long.".into());
+        return Err("名称过长。".into());
     }
     if trimmed.chars().any(|c| {
         c.is_control() || matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|')
     }) {
-        return Err("Name cannot contain slashes or special path characters.".into());
+        return Err("名称不能包含斜杠或特殊路径字符。".into());
     }
     if is_protected_system_name(trimmed) {
-        return Err("This name is reserved by the Sunrise launcher.".into());
+        return Err("此名称由 Sunrise 启动器保留。".into());
     }
     Ok(())
 }
@@ -206,7 +206,7 @@ pub fn validate_entry_name(name: &str) -> Result<(), String> {
 fn verify_no_symlinks(home: &Path, target: &Path) -> Result<(), String> {
     let rel = target
         .strip_prefix(home)
-        .map_err(|_| "Path escapes the Sunrise home directory.".to_owned())?;
+        .map_err(|_| "路径超出了 Sunrise 主目录范围。".to_owned())?;
     let mut cur = home.to_path_buf();
     for part in rel.components() {
         use std::path::Component;
@@ -214,16 +214,16 @@ fn verify_no_symlinks(home: &Path, target: &Path) -> Result<(), String> {
             Component::Normal(seg) => {
                 let seg_str = seg.to_string_lossy();
                 if seg_str == ".local" {
-                    return Err("Access to internal engine storage (.local) is restricted.".into());
+                    return Err("禁止访问内部引擎存储目录 (.local)。".into());
                 }
                 cur.push(seg);
             }
             Component::CurDir => continue,
-            _ => return Err("Path traversal outside profile directory is forbidden.".into()),
+            _ => return Err("禁止跨出实例目录进行路径访问。".into()),
         }
         match fs::symlink_metadata(&cur) {
             Ok(meta) if meta.file_type().is_symlink() => {
-                return Err("Symbolic links are not permitted in Sunrise directories.".into());
+                return Err("Sunrise 目录中不允许使用符号链接。".into());
             }
             Ok(_) => {}
             Err(e) if e.kind() == ErrorKind::NotFound => {}
@@ -272,7 +272,7 @@ pub fn ensure_fm_dirs(home: &Path, profile_root: &Path) {
 
 pub fn classify_entry_kind(path: &Path, is_dir: bool) -> String {
     if is_dir {
-        return "Folder".into();
+        return "文件夹".into();
     }
     match path
         .extension()
@@ -280,25 +280,25 @@ pub fn classify_entry_kind(path: &Path, is_dir: bool) -> String {
         .map(|s| s.to_ascii_lowercase())
         .as_deref()
     {
-        Some("smod") => "Sunrise Mod (.smod)".into(),
-        Some("hnmod") => "Native Mod (.hnmod)".into(),
-        Some("jar") => "Java Mod (.jar)".into(),
-        Some("sshader") => "Sunrise Shader (.sshader)".into(),
-        Some("zip") => "Archive / Pack (.zip)".into(),
-        Some("png") => "PNG Image (.png)".into(),
-        Some("json") => "JSON Config (.json)".into(),
-        Some("jsonl") => "Telemetry Log (.jsonl)".into(),
-        Some("toml") => "TOML Config (.toml)".into(),
-        Some("txt" | "cfg" | "properties") => "Text Config (.txt)".into(),
-        Some("dat" | "mca" | "mcr") => "World Data".into(),
-        Some(ext) => format!("{} File (.{ext})", ext.to_ascii_uppercase()),
-        None => "File".into(),
+        Some("smod") => "Sunrise 模组 (.smod)".into(),
+        Some("hnmod") => "原生模组 (.hnmod)".into(),
+        Some("jar") => "Java 模组 (.jar)".into(),
+        Some("sshader") => "Sunrise 光影包 (.sshader)".into(),
+        Some("zip") => "压缩包 / 资源包 (.zip)".into(),
+        Some("png") => "PNG 图片 (.png)".into(),
+        Some("json") => "JSON 配置 (.json)".into(),
+        Some("jsonl") => "遥测日志 (.jsonl)".into(),
+        Some("toml") => "TOML 配置 (.toml)".into(),
+        Some("txt" | "cfg" | "properties") => "文本配置 (.txt)".into(),
+        Some("dat" | "mca" | "mcr") => "世界存档数据".into(),
+        Some(ext) => format!("{} 文件 (.{ext})", ext.to_ascii_uppercase()),
+        None => "文件".into(),
     }
 }
 
 pub fn format_timestamp_utc(secs: u64) -> String {
     if secs == 0 {
-        return "Unknown".into();
+        return "未知".into();
     }
     let days = secs / 86_400;
     let rem = secs % 86_400;
@@ -327,7 +327,7 @@ pub fn list_fm_dir(
     let dir_path = resolve_fm_path(home, profile_root, clean_rel)?;
     let meta = fs::symlink_metadata(&dir_path).map_err(|e| e.to_string())?;
     if meta.file_type().is_symlink() || !meta.is_dir() {
-        return Err("Target path is not a valid directory.".into());
+        return Err("目标路径不是有效目录。".into());
     }
     let mut entries = Vec::new();
     let mut seen_names = std::collections::BTreeSet::new();
@@ -405,7 +405,7 @@ pub fn list_fm_dir(
                 is_dir: true,
                 size_bytes: count,
                 modified_secs,
-                kind_label: "Folder".into(),
+                kind_label: "文件夹".into(),
             });
         }
     }
@@ -434,10 +434,7 @@ pub fn fm_mkdir(
     };
     let target = resolve_fm_path(home, profile_root, &new_rel)?;
     if target.exists() {
-        return Err(format!(
-            "'{}' already exists in this folder.",
-            folder_name.trim()
-        ));
+        return Err(format!("此文件夹中已存在“{}”。", folder_name.trim()));
     }
     fs::create_dir(&target).map_err(|e| e.to_string())?;
     Ok(new_rel)
@@ -451,12 +448,12 @@ pub fn fm_rename(
 ) -> Result<String, String> {
     let clean_target = target_rel.trim().trim_matches('/');
     if is_protected_root_folder(clean_target) {
-        return Err("Built-in profile root folders cannot be renamed.".into());
+        return Err("内置实例根目录不可重命名。".into());
     }
     validate_entry_name(new_name)?;
     let src_path = resolve_fm_path(home, profile_root, clean_target)?;
     if !src_path.exists() {
-        return Err("The selected item no longer exists.".into());
+        return Err("所选项目已不存在。".into());
     }
     let parent_rel = clean_target.rsplit_once('/').map(|(p, _)| p).unwrap_or("");
     let dst_rel = if parent_rel.is_empty() {
@@ -469,10 +466,7 @@ pub fn fm_rename(
         return Ok(dst_rel);
     }
     if dst_path.exists() {
-        return Err(format!(
-            "An item named '{}' already exists.",
-            new_name.trim()
-        ));
+        return Err(format!("名为“{}”的项目已存在。", new_name.trim()));
     }
     fs::rename(&src_path, &dst_path).map_err(|e| e.to_string())?;
     Ok(dst_rel)
@@ -481,7 +475,7 @@ pub fn fm_rename(
 fn verify_tree_no_symlinks(dir: &Path) -> Result<(), String> {
     let meta = fs::symlink_metadata(dir).map_err(|e| e.to_string())?;
     if meta.file_type().is_symlink() {
-        return Err("Refusing to operate on symbolic links.".into());
+        return Err("拒绝操作符号链接。".into());
     }
     if meta.is_dir() {
         for entry in fs::read_dir(dir).map_err(|e| e.to_string())? {
@@ -489,7 +483,7 @@ fn verify_tree_no_symlinks(dir: &Path) -> Result<(), String> {
             let path = entry.path();
             let sm = fs::symlink_metadata(&path).map_err(|e| e.to_string())?;
             if sm.file_type().is_symlink() {
-                return Err("Directory contains a symbolic link.".into());
+                return Err("目录中包含符号链接。".into());
             }
             if sm.is_dir() {
                 verify_tree_no_symlinks(&path)?;
@@ -505,19 +499,19 @@ pub fn fm_delete(
     target_rels: &[String],
 ) -> Result<usize, String> {
     if target_rels.is_empty() {
-        return Err("No items selected to delete.".into());
+        return Err("未选择要删除的项目。".into());
     }
     let mut deleted = 0usize;
     for rel in target_rels {
         let clean = rel.trim().trim_matches('/');
         if is_protected_root_folder(clean) {
-            return Err(format!("Cannot delete protected folder '{clean}'."));
+            return Err(format!("无法删除受保护的文件夹“{clean}”。"));
         }
         let path = resolve_fm_path(home, profile_root, clean)?;
         if let Some(fname) = path.file_name().and_then(|s| s.to_str())
             && is_protected_system_name(fname)
         {
-            return Err(format!("Cannot delete protected launcher file '{fname}'."));
+            return Err(format!("无法删除受保护的启动器文件“{fname}”。"));
         }
         let meta = match fs::symlink_metadata(&path) {
             Ok(m) => m,
@@ -525,7 +519,7 @@ pub fn fm_delete(
             Err(e) => return Err(e.to_string()),
         };
         if meta.file_type().is_symlink() {
-            return Err("Refusing to delete a symbolic link.".into());
+            return Err("拒绝删除符号链接。".into());
         }
         if meta.is_dir() {
             verify_tree_no_symlinks(&path)?;
@@ -560,7 +554,7 @@ pub fn unique_destination_path(dest_dir: &Path, original_name: &str) -> Result<P
             return Ok(candidate);
         }
     }
-    Err("Too many duplicate filenames in destination folder.".into())
+    Err("目标文件夹中重名文件过多。".into())
 }
 
 fn copy_dir_recursive(src: &Path, dst: &Path) -> Result<(), String> {
@@ -573,7 +567,7 @@ fn copy_dir_recursive(src: &Path, dst: &Path) -> Result<(), String> {
         let child_dst = dst.join(child_name);
         let meta = fs::symlink_metadata(&child_src).map_err(|e| e.to_string())?;
         if meta.file_type().is_symlink() {
-            return Err("Refusing to copy symbolic link.".into());
+            return Err("拒绝复制符号链接。".into());
         }
         if meta.is_dir() {
             copy_dir_recursive(&child_src, &child_dst)?;
@@ -592,19 +586,19 @@ pub fn fm_paste(
     dest_rel_dir: &str,
 ) -> Result<usize, String> {
     if sources.is_empty() {
-        return Err("Clipboard is empty.".into());
+        return Err("剪贴板为空。".into());
     }
     let dest_dir = resolve_fm_path(home, profile_root, dest_rel_dir)?;
     let dest_meta = fs::symlink_metadata(&dest_dir).map_err(|e| e.to_string())?;
     if !dest_meta.is_dir() || dest_meta.file_type().is_symlink() {
-        return Err("Destination is not a valid folder.".into());
+        return Err("目标位置不是有效文件夹。".into());
     }
     let mut count = 0usize;
     for src in sources {
         verify_no_symlinks(home, src)?;
         let src_meta = fs::symlink_metadata(src).map_err(|e| e.to_string())?;
         if src_meta.file_type().is_symlink() {
-            return Err("Refusing to copy or move symbolic links.".into());
+            return Err("拒绝复制或移动符号链接。".into());
         }
         let Some(fname) = src.file_name().and_then(|s| s.to_str()) else {
             continue;
@@ -612,8 +606,8 @@ pub fn fm_paste(
         validate_entry_name(fname)?;
         if src_meta.is_dir() && (dest_dir == *src || dest_dir.starts_with(src)) {
             return Err(format!(
-                "Cannot {} folder '{fname}' into itself or its own subfolder.",
-                if is_cut { "move" } else { "copy" }
+                "无法将文件夹“{fname}”{}到其自身或子文件夹中。",
+                if is_cut { "移动" } else { "复制" }
             ));
         }
         if is_cut && src.parent() == Some(dest_dir.as_path()) {
@@ -650,14 +644,14 @@ pub fn fm_details(
     let path = resolve_fm_path(home, profile_root, clean)?;
     let meta = fs::symlink_metadata(&path).map_err(|e| e.to_string())?;
     if meta.file_type().is_symlink() {
-        return Err("Refusing to inspect symbolic link.".into());
+        return Err("拒绝查看符号链接详情。".into());
     }
     let is_dir = meta.is_dir();
     let name = path
         .file_name()
         .and_then(|s| s.to_str())
         .unwrap_or(if clean.is_empty() {
-            "Profile Root"
+            "实例根目录"
         } else {
             clean
         })
@@ -690,7 +684,7 @@ pub fn fm_details(
         }
         size_bytes = total_bytes;
         preview_lines.push(format!(
-            "Contains {dirs_count} folder(s) and {files_count} file(s)."
+            "包含 {dirs_count} 个文件夹和 {files_count} 个文件。"
         ));
     } else {
         let ext = path
@@ -723,14 +717,12 @@ pub fn fm_details(
                         preview_lines.push(line.chars().take(120).collect());
                     }
                     if preview_lines.is_empty() {
-                        preview_lines.push("(Empty text file)".into());
+                        preview_lines.push("（空文本文件）".into());
                     }
                 }
             }
         } else {
-            preview_lines.push(
-                "Binary file (text preview is enabled for .txt, .toml, and .json files).".into(),
-            );
+            preview_lines.push("二进制文件（仅 .txt、.toml 和 .json 等文本文件支持预览）。".into());
         }
     }
     Ok(FmFileDetails {

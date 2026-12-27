@@ -526,11 +526,11 @@ pub fn open_login_url(url: &str) -> Result<(), String> {
             && u.fragment().is_none()
     });
     if !fixed && !authorize && !verification {
-        return Err("Unexpected Microsoft sign-in URL.".into());
+        return Err("异常的 Microsoft 登录链接。".into());
     }
     crate::ha_launcher::APP.with(|slot| {
         let app = slot.borrow();
-        let app = app.as_ref().ok_or("Android activity unavailable")?;
+        let app = app.as_ref().ok_or("Android 界面上下文不可用")?;
         let vm = unsafe { JavaVM::from_raw(app.vm_as_ptr().cast()) }.map_err(|e| e.to_string())?;
         let mut env = vm.attach_current_thread().map_err(|e| e.to_string())?;
         env.with_local_frame(16, |env| -> jni::errors::Result<()> {

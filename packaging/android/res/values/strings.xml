@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_write_failed">could not write %1$s</string>
+    <string name="diagnostic_report_label">diagnostic report</string>
+    <string name="launcher_handing_file">Handing the file to Starling...</string>
+    <string name="launcher_restarting">Starting Starling again…</string>
+    <string name="launcher_restart_subtitle">"RUST EDITION  •  ANDROID LAUNCHER"</string>
+    <string name="native_mods_crashed_twice">The build with native mods closed twice before it showed, so Starling started without it.</string>
+    <string name="native_mods_load_failed">The build with native mods could not be loaded (%1$s), so Starling started without it.</string>
+    <string name="mod_permission_microphone">the microphone</string>
+    <string name="mod_permission_request_single">%1$s wants %2$s.</string>
+    <string name="mod_permission_request_multiple">%1$s want %2$s.</string>
+    <string name="mod_permission_title">A native mod needs a permission</string>
+    <string name="mod_permission_message">%1$s\n\nAndroid asks you next. You can change it later in the app\'s settings.</string>
+    <string name="mod_permission_continue">Continue</string>
+    <string name="mod_permission_not_now">Not now</string>
+    <string name="list_separator">", "</string>
+    <string name="list_last_separator">" and "</string>
+    <string name="build_server_hint">https://example.com</string>
+    <string name="build_server_warning_heading">WE TAKE NO RESPONSIBILITY FOR OTHER BUILD SERVERS</string>
+    <string name="build_server_warning_body">The game another server sends back runs inside Starling with full access, including your worlds and your signed-in account. Only use a server you run yourself or fully trust. Your native mods are the only files sent to it.</string>
+    <string name="build_server_title">Build server</string>
+    <string name="build_server_use_this">Use this server</string>
+    <string name="build_server_invalid_address">That is not an https:// address. Nothing changed.</string>
+    <string name="build_server_use_default">Use Starling\'s</string>
+    <string name="build_server_cancel">Cancel</string>
+    <string name="sunrise_import_working">Bringing your worlds over from Horizon Android</string>
+    <string name="sunrise_import_wrong_folder">That is not Horizon Android\'s folder: pick Sunrise in the list of places</string>
+    <string name="sunrise_import_read_failed">Could not read Horizon Android\'s files: close Horizon Android, then try again</string>
+    <string name="sunrise_import_nothing_found">Horizon Android has no worlds or resource packs there</string>
+    <string name="work_service_default_status">Starling is working</string>
+    <string name="work_service_channel_name">Starling at work</string>
+</resources>
